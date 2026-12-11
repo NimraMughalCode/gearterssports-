@@ -124,3 +124,63 @@ html:not(.dark) .bg-\[\#FCA600\]:not(.admin-container *) {
   background-color: var(--accent-gold) !important;
   color: #FFFFFF !important;
 }
+
+@keyframes flyout-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-flyout-enter {
+  animation: flyout-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial), Georgia, serif;
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(1deg);
+  }
+}
+
+@keyframes fade-in-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 6.5s ease-in-out infinite;
+}
+
+.animate-fade-in-slide-up {
+  animation: fade-in-slide-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.bg-grid-storefront {
+  background-size: 46px 46px;
+  background-image:
+    linear-gradient(to right, rgba(198, 125, 0, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(198, 125, 0, 0.055) 1px, transparent 1px);
+}
+
+html.dark .bg-grid-storefront {
+  background-image:
+    linear-gradient(to right, rgba(252, 166, 0, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(252, 166, 0, 0.06) 1px, transparent 1px);
+}

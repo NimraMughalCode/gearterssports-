@@ -26,11 +26,11 @@ export default function Footer() {
   return (
     <footer className="dark:bg-black bg-[#F3ECE1] text-current py-[72px] px-6 font-sans font-medium border-t border-[#FCA600]/20 transition-colors duration-300">
       <div className="max-w-7xl mx-auto flex flex-col items-center space-y-6">
-        
+
         {/* Logo */}
         <div className="flex flex-col items-center">
           <Image
-            src="/logo.svg"
+            src="/newlogo.png"
             alt="GEARTERS Logo"
             width={193}
             height={193}

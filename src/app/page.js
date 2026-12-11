@@ -2,14 +2,19 @@
 import CategoriesGrid from "@/components/CategoriesGrid";
 import PortfolioSection from "@/components/OurPortfolio";
 import HeroCarousel from "@/components/HeroCarousel";
+import HeroSection from "@/components/HeroSection";
 import WhyChooseUs from "@/components/WhyChooseUs";
 import ClientTestimonials from "@/components/ClientsTestimonials";
 import FeaturedBlogs from "@/components/FeaturedBlogs";
+import FAQs from "@/components/FAQ";
+import Contact from "./contact/page";
 
 export default function Home() {
   return (
     <div className="gap-4 dark:bg-black bg-transparent font-sans transition-colors duration-300">
-      <HeroCarousel /> 
+      {/* Switch between HeroSection and HeroCarousel anytime */}
+      {/* <HeroCarousel /> */}
+      <HeroSection />
       <PortfolioSection />
       <div id="categories">
         <CategoriesGrid />
@@ -21,6 +26,8 @@ export default function Home() {
       <div id="journal">
         <FeaturedBlogs />
       </div>
+      <FAQs />
+      <Contact />
     </div>
   );
 }

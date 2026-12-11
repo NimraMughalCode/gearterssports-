@@ -1,22 +1,20 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCategories } from "@/ReduxToolkit/CategoriesSlice";
-import Image from "next/image";
+import CategoryCard from "@/components/CategoryCard";
 
 const CATEGORIES_VIEWED_KEY = "categories-grid-viewed";
 
 export default function CategoriesGrid() {
-  const dispatch = useDispatch()
+  const dispatch = useDispatch();
   const [visible, setVisible] = useState(false);
   const sectionRef = useRef(null);
-  const router = useRouter();
 
-
-  const { categories, loading, fetched } = useSelector(
-    (state) => state.categories
+  const { categories = [], loading, fetched } = useSelector(
+    (state) => state.categories || {}
   );
 
   useEffect(() => {
@@ -39,7 +37,7 @@ export default function CategoriesGrid() {
           observer.disconnect();
         }
       },
-      { threshold: 0.2 }
+      { threshold: 0.05 }
     );
 
     if (sectionRef.current) observer.observe(sectionRef.current);
@@ -47,90 +45,61 @@ export default function CategoriesGrid() {
     return () => observer.disconnect();
   }, []);
 
+  if (loading && categories.length === 0) {
+    return (
+      <section className="py-20 bg-[#FAF7F2] dark:bg-black transition-colors duration-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col items-center">
+          <div className="animate-spin rounded-full h-9 w-9 border-2 border-[#C67D00] dark:border-[#FCA600] border-t-transparent" />
+          <p className="mt-4 text-[#78716C] dark:text-gray-400 font-sans uppercase text-[10px] tracking-[0.28em] font-semibold">
+            Loading Collections...
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <div
+    <section
       ref={sectionRef}
-      className={`dark:bg-black bg-transparent text-current p-6 md:p-16 transition-all duration-1000 ease-out
-      ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
+      className={`py-16 md:py-20 bg-[#FAF7F2] dark:bg-black text-current transition-all duration-1000 ease-out ${
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+      }`}
     >
-      <h1 className="text-center mb-10 text-3xl md:text-4xl font-bold leading-tight">
-        Our <span className="text-[#FCA600]">Categories</span>
-      </h1>
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-10 place-items-center">
-        {categories.map((cat) => (
-          <div
-            key={cat.id}
-            onClick={() => router.push(`/categoryproducts?category=${cat.title}`)}
-            className="
-              dark:bg-[#111]
-              bg-white
-              p-2
-              md:p-6
-              rounded-2xl
-              min-w-[96px]
-              min-h-[110px]
-              w-full
-              h-full
-              flex flex-col
-              items-center
-              text-center
-              shadow-lg
-              border border-[#FCA600]/30
-              hover:border-[#FCA600]
-              dark:hover:shadow-[#FCA600]/40
-              hover:shadow-[0_10px_25px_rgba(198,125,0,0.18)]
-              hover:scale-[1.05]
-              transition
-              duration-300
-              cursor-pointer
-            "
-          >
-
-
-
-
-
-
-
-            <div className="relative  rounded-xl overflow-hidden border-2 border-[#FCA600] shadow-md">
-              {/* Main Image */}
-              <img
-                src={cat.img_src}
-                alt={cat.title}
-                className="w-full h-full object-cover         pointer-events-none"
-              />
-
-              {/* Watermark */}
-              <div className="
-        absolute
-        bottom-1
-    right-1
-        w-[12%]
-        h-[12%]
-        min-w-[22px]
-        rounded-md
-        p-1
-        pointer-events-none
-    bg-black  "
-              >
-                <Image
-                  src="/logo-trans.png"
-                  alt="Gearters Logo"
-                  width={80}
-                  height={80}
-                  className="
-
-        pointer-events-none
-      "
-                />
-              </div>
-            </div>
-
-            <p className="mt-4 text-sm   sm:text-xl font-semibold">{cat.title}</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        {/* Editorial Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-5 border-b border-[#C67D00]/20 dark:border-white/10 gap-4">
+          <div>
+            <span className="text-[10px] uppercase tracking-[0.32em] text-[#C67D00] dark:text-[#FCA600] font-bold block mb-2">
+              01 / Product Lines
+            </span>
+            <h2 className="font-editorial font-bold text-3xl sm:text-4xl md:text-5xl text-[#18181B] dark:text-white tracking-tight leading-none">
+              Our{" "}
+              <span className="italic font-semibold text-[#C67D00] dark:text-[#FCA600]">
+                Categories
+              </span>
+            </h2>
           </div>
-        ))}
+
+          <div className="flex flex-wrap items-center justify-between md:justify-end gap-4">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#494540] dark:text-gray-300 font-semibold">
+              Custom Boxing, MMA &amp; Combat Equipment
+            </p>
+            <Link
+              href="/products"
+              className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#C67D00] dark:text-[#FCA600] hover:underline flex items-center gap-1"
+            >
+              Browse All &rarr;
+            </Link>
+          </div>
+        </div>
+
+        {/* Categories Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+          {categories.map((cat) => (
+            <CategoryCard key={cat.id} category={cat} />
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

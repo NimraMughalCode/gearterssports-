@@ -23,6 +23,7 @@ function Products() {
   const sectionRef = useRef(null);
   const searchParams = useSearchParams();
   const urlCategory = searchParams.get("category");
+  const urlSubcategory = searchParams.get("subcategory");
 
   // ✅ REDUX STATE (SAFE DEFAULTS)
   const {
@@ -70,12 +71,15 @@ function Products() {
       ) || null;
 
     setSelectedCategory(matchedCategory);
-    setSelectedSubcategory(
-      Array.isArray(matchedCategory?.subcategories) && matchedCategory.subcategories.length > 0
-        ? matchedCategory.subcategories[0]
-        : null
-    );
-  }, [urlCategory, categories]);
+    const subList = Array.isArray(matchedCategory?.subcategories)
+      ? matchedCategory.subcategories
+      : [];
+    const matchedSub = urlSubcategory
+      ? subList.find((sub) => sub.toLowerCase() === urlSubcategory.toLowerCase())
+      : null;
+
+    setSelectedSubcategory(matchedSub || (subList.length > 0 ? subList[0] : null));
+  }, [urlCategory, urlSubcategory, categories]);
 
   // --------------------------------------
   // ✅ INTERSECTION ANIMATION
@@ -109,8 +113,8 @@ function Products() {
   const filteredProducts = !urlCategory
     ? safeProducts
     : safeProducts.filter(
-        (p) => p.subcategory === selectedSubcategory
-      );
+      (p) => p.subcategory === selectedSubcategory
+    );
 
   // --------------------------------------
   // ✅ UI
@@ -119,40 +123,39 @@ function Products() {
     <div
       ref={sectionRef}
       className={`dark:bg-black bg-transparent text-current min-h-screen p-2 md:p-[70px] transition-colors duration-300
-        ${
-          visible
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 translate-y-8 pointer-events-none"
+        ${visible
+          ? "opacity-100 translate-y-0"
+          : "opacity-0 translate-y-8 pointer-events-none"
         }`}
     >
       <main className="w-full px-2 md:px-6">
         {/* HEADER */}
-     <div className="flex flex-col gap-4 mb-10 md:flex-row md:items-center md:justify-between">
-  {/* Back Button */}
-  <button
-    onClick={() => router.push("/#categories")}
-    className="self-start md:self-auto border-2 border-[#FCA600] rounded-lg text-[#FCA600] px-4 py-2 md:px-6 md:py-3 hover:bg-[#FCA600] hover:text-black transition font-medium"
-  >
-    ← Back
-  </button>
+        <div className="flex flex-col gap-4 mb-10 md:flex-row md:items-center md:justify-between">
+          {/* Back Button */}
+          <button
+            onClick={() => router.push("/#categories")}
+            className="self-start md:self-auto border-2 border-[#FCA600] rounded-lg text-[#FCA600] px-4 py-2 md:px-6 md:py-3 hover:bg-[#FCA600] hover:text-black transition font-medium"
+          >
+            ← Back
+          </button>
 
-  {/* Heading */}
-  <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-center">
-    {urlCategory ? (
-      <>
-        {urlCategory}
-        <span className="text-[#FCA600]"> Products</span>
-      </>
-    ) : (
-      <>
-        All <span className="text-[#FCA600]">Products</span>
-      </>
-    )}
-  </h1>
+          {/* Heading */}
+          <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-center">
+            {urlCategory ? (
+              <>
+                {urlCategory}
+                <span className="text-[#FCA600]"> Products</span>
+              </>
+            ) : (
+              <>
+                All <span className="text-[#FCA600]">Products</span>
+              </>
+            )}
+          </h1>
 
-  {/* Spacer only for desktop */}
-  <div className="hidden md:block w-[120px]" />
-</div>
+          {/* Spacer only for desktop */}
+          <div className="hidden md:block w-[120px]" />
+        </div>
 
 
         {/* SUBCATEGORIES */}
@@ -162,11 +165,10 @@ function Products() {
               <button
                 key={sub}
                 onClick={() => setSelectedSubcategory(sub)}
-                className={`px-4 py-2 border-b-2 transition text-sm font-medium ${
-                  selectedSubcategory === sub
+                className={`px-4 py-2 border-b-2 transition text-sm font-medium ${selectedSubcategory === sub
                     ? "border-[#FCA600] text-[#FCA600]"
                     : "border-transparent hover:text-[#FCA600]"
-                }`}
+                  }`}
               >
                 {sub}
               </button>
