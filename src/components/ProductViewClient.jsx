@@ -90,7 +90,7 @@ export default function ProductViewClient({ product }) {
 
         {/* Content Section */}
         <div className="w-full md:w-1/2 flex flex-col justify-center">
-          <h1 className="text-3xl md:text-4xl font-bold leading-tight">
+          <h1 className="font-editorial font-bold text-3xl md:text-4xl lg:text-5xl leading-tight">
             {product.name}
           </h1>
 

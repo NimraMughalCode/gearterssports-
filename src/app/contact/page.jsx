@@ -55,18 +55,17 @@ export default function Contact() {
   return (
     <section
       ref={sectionRef}
-      className="dark:bg-black bg-transparent text-current py-16 flex flex-col gap-8 font-sans transition-colors duration-300"
+      className="dark:bg-black bg-transparent text-current py-10 md:py-16 font-sans transition-colors duration-300"
     >
-      <div className="container px-2 md:px-[70px]">
+      <div className="w-full mx-auto">
         <div
           ref={leftRef}
           className={`transition-all duration-1000 ease-out ${
             leftVisible
-              ? "opacity-100 translate-x-0"
-              : "opacity-0 -translate-x-16 pointer-events-none"
+              ? "opacity-100 translate-y-0"
+              : "opacity-0 translate-y-8 pointer-events-none"
           }`}
         >
-          {/* ONLY this component remains */}
           <ContactBoxingBusiness />
         </div>
       </div>

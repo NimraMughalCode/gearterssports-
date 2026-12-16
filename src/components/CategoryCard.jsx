@@ -15,7 +15,7 @@ export default function CategoryCard({ category }) {
       className="group block bg-white dark:bg-[#11141C] border border-[#C67D00]/25 dark:border-[#FCA600]/20 p-2.5 sm:p-3 rounded-2xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C67D00] dark:hover:border-[#FCA600] shadow-[0_8px_24px_-6px_rgba(198,125,0,0.10)] hover:shadow-[0_18px_38px_-10px_rgba(198,125,0,0.22)] dark:shadow-none dark:hover:shadow-[0_14px_32px_-8px_rgba(252,166,0,0.22)]"
     >
       {/* Framed Editorial Visual Window */}
-      <div className="relative overflow-hidden bg-[#F4EFE6] dark:bg-[#181C26] aspect-[4/5] rounded-xl border border-[#C67D00]/15 dark:border-white/5">
+      <div className="relative overflow-hidden bg-[#F4EFE6] dark:bg-[#181C26] aspect-square rounded-xl border border-[#C67D00]/15 dark:border-white/5">
         {isLocal ? (
           <Image
             src={category.img_src}
@@ -33,17 +33,9 @@ export default function CategoryCard({ category }) {
           />
         )}
 
-        {/* Subtle Specialty Count Badge */}
-        {subCount > 0 && (
-          <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/90 dark:bg-black/75 backdrop-blur-md border border-[#C67D00]/25 text-[#18181B] dark:text-white text-[9px] uppercase tracking-[0.18em] font-bold shadow-xs">
-            {subCount} {subCount === 1 ? "Line" : "Lines"}
-          </div>
-        )}
 
-        {/* Corner Arrow Pill on Hover */}
-        <div className="hidden sm:flex absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 dark:bg-[#141822]/90 border border-[#C67D00]/25 backdrop-blur-md items-center justify-center text-[#18181B] dark:text-white shadow-sm opacity-0 group-hover:opacity-100 group-hover:bg-[#FCA600] group-hover:text-black group-hover:border-[#FCA600] transition-all duration-300">
-          <span className="text-xs font-bold leading-none">&nearr;</span>
-        </div>
+
+
 
         {/* Minimal Brand Watermark */}
         <div className="absolute bottom-2 right-2 w-7 h-7 sm:w-8 sm:h-8 rounded-lg p-1 pointer-events-none bg-black/85 border border-[#FCA600]/30 shadow">

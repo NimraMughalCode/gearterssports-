@@ -101,12 +101,9 @@ useEffect(() => {
     {/* Spacer only for desktop */}
     <div className="hidden md:block w-[120px]" />
     {/* Heading */}
-    <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-center">
-        <>
-          Our <span className="text-[#FCA600]">Portfolio</span>
-        </>
-  
-    </h1>
+    <h2 className="font-editorial font-bold text-3xl md:text-4xl lg:text-5xl text-center tracking-tight leading-none">
+      Our <span className="italic font-semibold text-[#FCA600]">Portfolio</span>
+    </h2>
   
   
       <a
@@ -130,7 +127,7 @@ useEffect(() => {
   </div>
   
   
-          <p className="mt-4 text-sm font-normal text-center text-gray-300">
+          <p className="mt-4 text-sm font-normal text-center dark:text-gray-300 text-[#494540]">
             Explore a glimpse of our finest work, showcasing top-quality products delivered to our clients.
           </p>
 </div>

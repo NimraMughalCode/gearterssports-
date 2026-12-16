@@ -140,15 +140,15 @@ function Products() {
           </button>
 
           {/* Heading */}
-          <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-center">
+          <h1 className="font-editorial font-bold text-3xl md:text-4xl lg:text-5xl text-center">
             {urlCategory ? (
               <>
                 {urlCategory}
-                <span className="text-[#FCA600]"> Products</span>
+                <span className="italic font-semibold text-[#FCA600]"> Products</span>
               </>
             ) : (
               <>
-                All <span className="text-[#FCA600]">Products</span>
+                All <span className="italic font-semibold text-[#FCA600]">Products</span>
               </>
             )}
           </h1>

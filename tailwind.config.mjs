@@ -19,6 +19,9 @@ export default {
         card: "#1F2937", // Grayish Card Background
       },
       fontFamily: {
+        sans: ['var(--font-outfit)', 'var(--font-inter)', 'sans-serif'],
+        heading: ['var(--font-heading)', 'var(--font-outfit)', 'sans-serif'],
+        editorial: ['var(--font-editorial)', 'Georgia', 'serif'],
         inter: ['var(--font-inter)', 'sans-serif'],
       },
     },

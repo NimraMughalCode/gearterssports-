@@ -79,8 +79,8 @@ export default function FeaturedBlogs() {
               <Icon icon="solar:document-text-bold" width="14" />
               Latest Insights & Guides
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#18181B] dark:text-white leading-tight">
-              Featured Combat Sports <span className="text-[#FCA600]">Articles</span>
+            <h2 className="font-editorial font-bold text-3xl sm:text-4xl lg:text-5xl text-[#18181B] dark:text-white leading-tight">
+              Featured Combat Sports <span className="italic font-semibold text-[#FCA600]">Articles</span>
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[#4B4742] dark:text-gray-300 leading-relaxed">
               Discover industry manufacturing tips, combat gear guides, and glove engineering insights from our factory experts.

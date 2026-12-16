@@ -84,9 +84,9 @@ export default function WhyChooseUs({showAboutButton = true}) {
           className={`flex-[1.2] flex flex-col max-w-2xl text-left transition-all duration-1000 ease-out
             ${leftVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-16 pointer-events-none"}`}
         >
-          <h2 className="text-3xl md:text-4xl font-extrabold dark:text-white text-[#18181B] leading-tight">
+          <h2 className="font-editorial font-bold text-3xl md:text-4xl lg:text-5xl dark:text-white text-[#18181B] leading-[1.05]">
             Why Choose <br />
-            <span className="text-[#FCA600]">GEARTERS SPORTS</span>
+            <span className="italic font-semibold text-[#FCA600]">Gearters Sports</span>
           </h2>
           <p className="mt-4 text-sm md:text-base font-normal dark:text-gray-300 text-[#4B4742] leading-relaxed">
             Quality You Can Feel, Performance You Can Trust. Your Reliable Partner

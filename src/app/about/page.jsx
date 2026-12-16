@@ -49,14 +49,14 @@ export default function About() {
     <section ref={sectionRef} className="dark:bg-black bg-transparent gap-8 flex flex-col text-current font-sans transition-colors duration-300">
      <WhyChooseUs showAboutButton={false} />
 
-      <div className="container px-2 md:px-[70px]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
         {/* Section Heading */}
         <div ref={leftRef} className={`transition-all duration-1000 ease-out ${leftVisible ? 'opacity-100 -translate-x-0' : 'opacity-0 -translate-x-16 pointer-events-none'}`}>
         
 
           {/* Our Purpose */}
           <section className="mb-12">
-            <h2 className="text-2xl font-semibold mb-4">Our Purpose</h2>
+            <h2 className="font-editorial font-bold text-3xl mb-4">Our Purpose</h2>
             <p className=" leading-relaxed">
               At Gearters Sports, our purpose is to craft high-quality, durable, and performance-driven gloves for athletes and professionals worldwide. 
               We are dedicated to innovation, ensuring that every pair of gloves enhances grip, comfort, and protection for peak performance.
@@ -65,7 +65,7 @@ export default function About() {
 
           {/* Vision & Mission */}
           <section className="mb-12">
-            <h2 className="text-2xl font-semibold mb-4">Vision & Mission</h2>
+            <h2 className="font-editorial font-bold text-3xl mb-4">Vision & Mission</h2>
             <p className="leading-relaxed">
               Our vision is to be a global leader in premium sports gloves, trusted by athletes, trainers, and professionals in various sports and industries. 
               Our mission is to continuously innovate, using top-tier materials and craftsmanship to produce gloves that offer superior performance, durability, and style.
@@ -75,7 +75,7 @@ export default function About() {
 
         {/* Our Story */}
         <section className="mb-12">
-          <h2 className="text-2xl font-semibold mb-4">Our Story</h2>
+          <h2 className="font-editorial font-bold text-3xl mb-4">Our Story</h2>
           <p className=" leading-relaxed mb-4">
             Gearters Sports was founded with a passion for excellence in sports gear. Recognizing the need for high-quality gloves that meet the demands of athletes,
             we set out to design and manufacture products that blend innovation with comfort. Our journey began with a small team of dedicated experts,
@@ -88,7 +88,7 @@ export default function About() {
 
         {/* Core Values */}
         <section className="mb-12">
-          <h2 className="text-2xl font-semibold mb-4">Our Core Values</h2>
+          <h2 className="font-editorial font-bold text-3xl mb-4">Our Core Values</h2>
           <ul className="list-disc list-inside  leading-relaxed space-y-2">
             <li><strong>Quality:</strong> We prioritize top-notch materials and craftsmanship in every glove we create.</li>
             <li><strong>Innovation:</strong> We continuously research and develop new designs to enhance performance and comfort.</li>
@@ -99,7 +99,7 @@ export default function About() {
 
         {/* Our Team */}
         <section className="mb-12">
-          <h2 className="text-2xl font-semibold mb-4">Our Team</h2>
+          <h2 className="font-editorial font-bold text-3xl mb-4">Our Team</h2>
           <p className=" leading-relaxed mb-6">
             Our team consists of experienced designers, engineers, and sports enthusiasts who share a passion for excellence. 
             Together, we work tirelessly to develop and manufacture gloves that cater to the diverse needs of athletes and professionals.
@@ -108,7 +108,7 @@ export default function About() {
 
         {/* Call to Action */}
         <section className="text-center">
-          <h2 className="text-2xl font-semibold mb-4">Join Our Journey</h2>
+          <h2 className="font-editorial font-bold text-3xl mb-4">Join Our Journey</h2>
           <p className=" leading-relaxed mb-6">
             At Gearters Sports, we are committed to revolutionizing the world of sports gloves. Whether you’re an athlete or a professional,
             we invite you to experience the perfect blend of comfort, durability, and performance.

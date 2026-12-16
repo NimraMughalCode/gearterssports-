@@ -10,40 +10,10 @@ import Modal from "react-modal";
 
 const TESTIMONIALS_VIEWED_KEY = "testimonials-section-viewed";
 
-// Fallback testimonials if database is still empty or loading
-const fallbackTestimonials = [
-  {
-    id: "f1",
-    client_name: "Jake Miller",
-    client_title: "Distributor & Gym Owner, USA",
-    review_text:
-      "Top-quality boxing gloves and gear at unbeatable wholesale prices! We've been ordering for over two years and the craftsmanship always exceeds expectations.",
-    video_url: "",
-    rating: 5,
-  },
-  {
-    id: "f2",
-    client_name: "Sarah Lawrence",
-    client_title: "MMA Gym Owner, UK",
-    review_text:
-      "Their custom leather stitching and padding is top-notch. Durable, well-designed, and always delivered on time. Highly recommend to any combat sports brand.",
-    video_url: "",
-    rating: 5,
-  },
-  {
-    id: "f3",
-    client_name: "Carlos Rodriguez",
-    client_title: "Muay Thai Coach, Spain",
-    review_text:
-      "Exceptional customer service, custom private labeling, and unbeatable value. We switched all our club sparring gloves and shin guards to Gearters Sports.",
-    video_url: "",
-    rating: 5,
-  },
-];
-
 export default function ClientTestimonials() {
   const [visible, setVisible] = useState(false);
   const [testimonials, setTestimonials] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeTestimonial, setActiveTestimonial] = useState(null);
   const sliderRef = useRef(null);
   const sectionRef = useRef(null);
@@ -58,21 +28,21 @@ export default function ClientTestimonials() {
     async function fetchTestimonialsData() {
       try {
         const data = await getTestimonials();
-        if (data && data.length > 0) {
-          setTestimonials(data);
-        } else {
-          setTestimonials(fallbackTestimonials);
-        }
+        setTestimonials(Array.isArray(data) ? data : []);
       } catch (err) {
-        console.warn("Using fallback testimonials:", err);
-        setTestimonials(fallbackTestimonials);
+        console.warn("Could not load testimonials:", err);
+        setTestimonials([]);
+      } finally {
+        setLoading(false);
       }
     }
     fetchTestimonialsData();
   }, []);
 
-  // Intersection Observer for scroll entrance animation
+  // Intersection Observer for scroll entrance animation once testimonials exist
   useEffect(() => {
+    if (testimonials.length === 0) return;
+
     if (localStorage.getItem(TESTIMONIALS_VIEWED_KEY) === "true") {
       setVisible(true);
       return;
@@ -86,12 +56,17 @@ export default function ClientTestimonials() {
           observer.disconnect();
         }
       },
-      { threshold: 0.15 }
+      { threshold: 0.1 }
     );
 
     if (sectionRef.current) observer.observe(sectionRef.current);
     return () => observer.disconnect();
-  }, []);
+  }, [testimonials.length]);
+
+  // Hide entire section when loading or when no testimonials exist
+  if (loading || testimonials.length === 0) {
+    return null;
+  }
 
   // Slider responsive configuration (16:9 widescreen ratio)
   const itemsCount = testimonials.length;
@@ -137,8 +112,8 @@ export default function ClientTestimonials() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase mb-3 bg-[#FCA600]/10 text-[#FCA600] border border-[#FCA600]/30">
             Trusted by Fighters & Gyms
           </div>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold dark:text-white text-[#18181B] tracking-tight leading-tight">
-            What Our <span className="text-[#FCA600]">Clients Say</span>
+          <h2 className="font-editorial font-bold text-3xl md:text-4xl lg:text-5xl dark:text-white text-[#18181B] tracking-tight leading-tight">
+            What Our <span className="italic font-semibold text-[#FCA600]">Clients Say</span>
           </h2>
           <p className="mt-3 text-sm md:text-base dark:text-gray-400 text-gray-600">
             Discover firsthand feedback, unboxing reactions, and reviews from combat sports gyms,

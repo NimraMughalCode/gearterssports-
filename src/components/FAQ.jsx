@@ -98,9 +98,9 @@ export default function FAQs() {
       <div className="max-w-4xl mx-auto">
    
 
-         <h1 className="text-center mb-10 text-3xl md:text-4xl font-bold leading-tight">
+         <h1 className="font-editorial font-bold text-center mb-10 text-3xl md:text-4xl lg:text-5xl leading-tight">
                     Frequently Asked
-                    <span style={{ color: "#FCA600" }}> Questions</span>
+                    <span className="italic font-semibold text-[#FCA600]"> Questions</span>
                   </h1>
         {faqs.map((faq, idx) => (
           <div

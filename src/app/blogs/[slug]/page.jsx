@@ -231,7 +231,7 @@ At **Gearters Sports**, we specialize in OEM manufacturing of bespoke boxing glo
         </div>
 
         {/* Title */}
-        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#18181B] dark:text-white leading-[1.15] mb-6">
+        <h1 className="font-editorial font-bold text-3xl sm:text-5xl lg:text-[3.25rem] tracking-tight text-[#18181B] dark:text-white leading-[1.1] mb-6">
           {blog.title}
         </h1>
 

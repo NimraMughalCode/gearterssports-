@@ -57,8 +57,8 @@ export default function BlogsArchiveClient({ initialBlogs = [] }) {
             <Icon icon="solar:document-text-bold" width="16" />
             Gearters Sports Journal
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-gray-900 dark:text-white mb-4">
-            Insights, Guides & <span className="text-yellow-500">Combat Gear</span> Trends
+          <h1 className="font-editorial font-bold text-3xl sm:text-5xl tracking-tight text-gray-900 dark:text-white mb-4">
+            Insights, Guides & <span className="italic font-semibold text-yellow-500">Combat Gear</span> Trends
           </h1>
           <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 leading-relaxed">
             Explore expert guides on boxing equipment, OEM manufacturing standards, fighter training tips, and industry innovations directly from our sports lab.
@@ -99,7 +99,7 @@ export default function BlogsArchiveClient({ initialBlogs = [] }) {
                       <span>{featuredPost.read_time || "4 min read"}</span>
                     </div>
 
-                    <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white leading-tight mb-4 hover:text-yellow-500 transition">
+                    <h2 className="font-editorial font-bold text-2xl sm:text-3xl text-gray-900 dark:text-white leading-tight mb-4 hover:text-yellow-500 transition">
                       <Link href={`/blogs/${featuredPost.slug}`}>
                         {featuredPost.title}
                       </Link>

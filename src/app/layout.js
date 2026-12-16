@@ -1,4 +1,4 @@
-import { Inter, Cormorant_Garamond } from "next/font/google";
+import { Inter, Cormorant_Garamond, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -19,6 +19,18 @@ const cormorant = Cormorant_Garamond({
   weight: ["500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-editorial",
+});
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-outfit",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-heading",
 });
 
 export const metadata = {
@@ -80,7 +92,11 @@ export default function RootLayout({ children }) {
   };
 
   return (
-    <html lang="en" suppressHydrationWarning className={`light ${cormorant.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`light ${cormorant.variable} ${outfit.variable} ${plusJakartaSans.variable} ${inter.variable}`}
+    >
       <head>
         <script
           type="application/ld+json"
@@ -117,7 +133,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body
-        className={`${inter.variable} antialiased`}
+        className={`${outfit.variable} ${inter.variable} antialiased`}
       >
         <ReduxProvider>
           <ThemeProvider>
