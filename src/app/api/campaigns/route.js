@@ -1,8 +1,11 @@
-import { supabase } from "@/app/utils/supabaseClient";
+import { requireAdminFromRequest } from "@/app/utils/supabaseServer";
 
 // GET /api/campaigns - List all campaigns with aggregated metrics
 export async function GET(req) {
   try {
+    const auth = await requireAdminFromRequest(req);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase } = auth;
     const { data: campaigns, error } = await supabase
       .from("campaigns")
       .select("*")
@@ -26,6 +29,10 @@ export async function GET(req) {
 // POST /api/campaigns - Create a new campaign and bulk insert recipients (filtering out suppressed emails)
 export async function POST(req) {
   try {
+    const auth = await requireAdminFromRequest(req);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase } = auth;
+
     const { name, subject, template_html, recipients } = await req.json();
 
     if (!name || !subject || !template_html || !recipients || !Array.isArray(recipients)) {

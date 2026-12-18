@@ -1,8 +1,9 @@
-import { supabase } from "@/app/utils/supabaseClient";
+import { createServiceSupabase } from "@/app/utils/supabaseServer";
 
 // GET /api/campaigns/unsubscribe - Handles unsubscribe links from emails
 export async function GET(req) {
   try {
+    const supabase = createServiceSupabase();
     const url = new URL(req.url);
     const email = url.searchParams.get("email");
 
@@ -60,6 +61,7 @@ export async function GET(req) {
 // POST /api/campaigns/unsubscribe - Handles RFC 8058 One-Click Unsubscribe requests from mail clients
 export async function POST(req) {
   try {
+    const supabase = createServiceSupabase();
     const url = new URL(req.url);
     const email = url.searchParams.get("email");
 

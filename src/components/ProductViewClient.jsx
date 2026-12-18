@@ -243,11 +243,10 @@ export default function ProductViewClient({ product }) {
                       onFocus={() => setActiveImage(img)}
                       onClick={() => setActiveImage(img)}
                       aria-label={`View image ${i + 1}`}
-                      className={`flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-white border-2 transition-all duration-200 cursor-pointer p-0.5 ${
-                        isActive
+                      className={`flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-white border-2 transition-all duration-200 cursor-pointer p-0.5 ${isActive
                           ? "border-[#C67D00] dark:border-[#FCA600] ring-2 ring-[#FCA600]/30 shadow-md scale-[1.03]"
                           : "border-[#C67D00]/20 dark:border-gray-700 hover:border-[#FCA600]/70 opacity-80 hover:opacity-100"
-                      }`}
+                        }`}
                     >
                       <img
                         src={img}
@@ -387,9 +386,8 @@ export default function ProductViewClient({ product }) {
                   type="button"
                   onMouseEnter={() => setActiveImage(img)}
                   onClick={() => setActiveImage(img)}
-                  className={`w-16 h-16 rounded-xl overflow-hidden bg-white border-2 transition ${
-                    activeImage === img ? "border-[#FCA600]" : "border-transparent opacity-60 hover:opacity-100"
-                  }`}
+                  className={`w-16 h-16 rounded-xl overflow-hidden bg-white border-2 transition ${activeImage === img ? "border-[#FCA600]" : "border-transparent opacity-60 hover:opacity-100"
+                    }`}
                 >
                   <img src={img} alt="" className="w-full h-full object-contain" />
                 </button>

@@ -1,4 +1,4 @@
-import { supabase } from "@/app/utils/supabaseClient";
+import { requireAdminFromRequest } from "@/app/utils/supabaseServer";
 import { Resend } from "resend";
 import { compileTemplate } from "@/app/utils/emailTemplates";
 
@@ -7,6 +7,10 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 // GET /api/campaigns/[id]/dispatch - Get campaign details and its recipients
 export async function GET(req, { params }) {
   try {
+    const auth = await requireAdminFromRequest(req);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase } = auth;
+
     const { id } = await params;
 
     // 1. Fetch Campaign
@@ -113,6 +117,10 @@ export async function GET(req, { params }) {
 // POST /api/campaigns/[id]/dispatch - Control sending actions
 export async function POST(req, { params }) {
   try {
+    const auth = await requireAdminFromRequest(req);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase } = auth;
+
     const { id } = await params;
     const { action, recipientId } = await req.json();
 

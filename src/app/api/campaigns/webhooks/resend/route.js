@@ -1,8 +1,9 @@
-import { supabase } from "@/app/utils/supabaseClient";
+import { createServiceSupabase } from "@/app/utils/supabaseServer";
 
 // POST /api/campaigns/webhooks/resend - Resend webhook listener
 export async function POST(req) {
   try {
+    const supabase = createServiceSupabase();
     const payload = await req.json();
     
     // Log the incoming webhook event

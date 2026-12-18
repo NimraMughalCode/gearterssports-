@@ -4,8 +4,20 @@ import React, { useState, useEffect, useRef } from "react";
 import { Icon } from "@iconify/react";
 import toast from "react-hot-toast";
 import { renderGeartersEmail } from "@/app/utils/emailTemplates";
+import { supabase } from "@/app/utils/supabaseClient";
 
 export default function CampaignsManager() {
+  const getAuthHeaders = async (extraHeaders = {}) => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    return {
+      ...extraHeaders,
+      ...(session?.access_token
+        ? { Authorization: `Bearer ${session.access_token}` }
+        : {}),
+    };
+  };
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCampaign, setSelectedCampaign] = useState(null);
@@ -36,7 +48,8 @@ export default function CampaignsManager() {
   const fetchCampaigns = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/campaigns");
+      const headers = await getAuthHeaders();
+      const res = await fetch("/api/campaigns", { headers });
       const data = await res.json();
       if (res.ok) {
         setCampaigns(data.campaigns || []);
@@ -53,7 +66,8 @@ export default function CampaignsManager() {
 
   const fetchCampaignDetails = async (campaignId) => {
     try {
-      const res = await fetch(`/api/campaigns/${campaignId}/dispatch`);
+      const headers = await getAuthHeaders();
+      const res = await fetch(`/api/campaigns/${campaignId}/dispatch`, { headers });
       const data = await res.json();
       if (res.ok) {
         setSelectedCampaign(data.campaign);
@@ -195,9 +209,10 @@ export default function CampaignsManager() {
 
     const loadingId = toast.loading("Saving campaign and processing recipient list...");
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch("/api/campaigns", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           name: campaignName,
           subject,
@@ -240,9 +255,10 @@ export default function CampaignsManager() {
 
     while (isSendingRef.current && remaining > 0) {
       try {
+        const headers = await getAuthHeaders({ "Content-Type": "application/json" });
         const res = await fetch(`/api/campaigns/${campaignId}/dispatch`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({ action: "send_batch" })
         });
 
@@ -286,9 +302,10 @@ export default function CampaignsManager() {
     setIsSending(false);
 
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`/api/campaigns/${campaignId}/dispatch`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ action: "pause" })
       });
       if (res.ok) {
@@ -305,9 +322,10 @@ export default function CampaignsManager() {
   const handleRetryRecipient = async (campaignId, recipientId) => {
     const loadingId = toast.loading("Retrying email dispatch...");
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`/api/campaigns/${campaignId}/dispatch`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ action: "retry", recipientId })
       });
       const data = await res.json();
