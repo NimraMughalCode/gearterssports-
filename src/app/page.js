@@ -3,6 +3,7 @@ import CategoriesGrid from "@/components/CategoriesGrid";
 import PortfolioSection from "@/components/OurPortfolio";
 import HeroCarousel from "@/components/HeroCarousel";
 import HeroSection from "@/components/HeroSection";
+import ProductionSteps from "@/components/ProductionSteps";
 import WhyChooseUs from "@/components/WhyChooseUs";
 import ClientTestimonials from "@/components/ClientsTestimonials";
 import FeaturedBlogs from "@/components/FeaturedBlogs";
@@ -19,6 +20,7 @@ export default function Home() {
       <div id="categories">
         <CategoriesGrid />
       </div>
+      <ProductionSteps />
       <WhyChooseUs />
       <div id="testimonials">
         <ClientTestimonials />

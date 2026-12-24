@@ -8,7 +8,7 @@ export default function MainWrapper({ children }) {
   const isAdmin = pathname?.startsWith("/admin");
 
   return (
-    <main className={isAdmin ? "w-full min-h-screen" : "mt-[90px] w-full overflow-x-hidden"}>
+    <main className={isAdmin ? "w-full min-h-screen" : "mt-[90px] w-full overflow-x-clip"}>
       {children}
     </main>
   );
