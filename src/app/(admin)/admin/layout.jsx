@@ -148,6 +148,11 @@ export default function AdminLayout({ children }) {
       icon: "solar:box-minimalistic-bold",
     },
     {
+      name: "Customer Orders",
+      href: "/admin/orders",
+      icon: "solar:bag-check-bold",
+    },
+    {
       name: "Portfolio Videos",
       href: "/admin/portfolio",
       icon: "solar:clapperboard-play-bold",

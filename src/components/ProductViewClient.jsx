@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useRef, useMemo } from "react";
+import { useDispatch } from "react-redux";
 import {
   ZoomIn,
   ChevronLeft,
@@ -10,12 +11,33 @@ import {
   Check,
   ShieldCheck,
   MessageCircle,
+  ShoppingBag,
+  Plus,
+  Minus,
 } from "lucide-react";
+import { useStoreMode } from "@/context/StoreModeContext";
+import { addToCart, openCart } from "@/ReduxToolkit/CartSlice";
+import { formatPrice, isProductShopReady } from "@/app/utils/storeConfig";
+import toast from "react-hot-toast";
 
 const ZOOM_SCALE = 2.6;
 const LENS_FRACTION = 1 / ZOOM_SCALE; // ~38.46% width & height of main box
 
 export default function ProductViewClient({ product }) {
+  const dispatch = useDispatch();
+  const { isShopMode } = useStoreMode();
+  const shopReady = isShopMode && isProductShopReady(product);
+
+  const sizeOptions = useMemo(() => {
+    if (Array.isArray(product.available_sizes) && product.available_sizes.length > 0) {
+      return product.available_sizes;
+    }
+    return ["10oz", "12oz", "14oz", "16oz"];
+  }, [product.available_sizes]);
+
+  const [selectedSize, setSelectedSize] = useState(sizeOptions[0] || "12oz");
+  const [quantity, setQuantity] = useState(1);
+
   const allImages = useMemo(() => {
     const raw = [
       product.img_src,
@@ -279,51 +301,179 @@ export default function ProductViewClient({ product }) {
             {product.name}
           </h1>
 
+          {/* Shop Price Display */}
+          {shopReady && (
+            <div className="mt-4 flex flex-wrap items-baseline gap-3">
+              <span className="text-3xl sm:text-4xl font-extrabold text-[#18181B] dark:text-white">
+                {formatPrice(product.price)}
+              </span>
+              {product.compare_at_price &&
+                Number(product.compare_at_price) > Number(product.price) && (
+                  <>
+                    <span className="text-lg text-[#8C7F6A] line-through">
+                      {formatPrice(product.compare_at_price)}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold uppercase tracking-wider">
+                      Save{" "}
+                      {Math.round(
+                        ((Number(product.compare_at_price) - Number(product.price)) /
+                          Number(product.compare_at_price)) *
+                          100
+                      )}
+                      %
+                    </span>
+                  </>
+                )}
+            </div>
+          )}
+
           <div className="text-[#494540] dark:text-gray-300 text-sm sm:text-base mt-5 leading-relaxed space-y-3">
             <p>{product.description}</p>
           </div>
 
-          {/* B2B Manufacturing Highlights */}
-          <div className="mt-6 pt-5 border-t border-[#C67D00]/20 dark:border-gray-800 space-y-2.5">
-            {[
-              "OEM & Custom Private Labeling Available",
-              "Worldwide Bulk Export & Custom Weight / Sizing",
-              "Full-Grain Materials & Competition Durability",
-            ].map((item) => (
-              <p
-                key={item}
-                className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-[#494540] dark:text-gray-300"
-              >
-                <span className="w-5 h-5 rounded-full bg-[#FCA600]/15 text-[#C67D00] dark:text-[#FCA600] flex items-center justify-center shrink-0">
-                  <Check className="w-3 h-3" />
+          {/* Shop Size & Quantity Picker */}
+          {shopReady ? (
+            <div className="mt-6 pt-5 border-t border-[#C67D00]/20 dark:border-gray-800 space-y-5">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#18181B] dark:text-gray-200">
+                    Select Size / Weight
+                  </span>
+                  <span className="text-xs font-semibold text-[#C67D00]">
+                    {selectedSize}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {sizeOptions.map((sz) => {
+                    const active = selectedSize === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSelectedSize(sz)}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition border cursor-pointer ${
+                          active
+                            ? "bg-[#18181B] text-white keep-white border-[#18181B] shadow-sm"
+                            : "bg-white dark:bg-gray-900 text-[#18181B] dark:text-gray-200 border-[#D8CBB4] hover:border-[#C67D00]"
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Quantity & Add to Cart Row */}
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <div className="inline-flex items-center rounded-full border border-[#D8CBB4] bg-white dark:bg-gray-900 px-1 py-1">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-[#18181B] dark:text-white hover:bg-[#FAF7F2] transition cursor-pointer"
+                    aria-label="Decrease quantity"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="px-4 text-sm font-bold text-[#18181B] dark:text-white min-w-[36px] text-center">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-[#18181B] dark:text-white hover:bg-[#FAF7F2] transition cursor-pointer"
+                    aria-label="Increase quantity"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispatch(
+                      addToCart({ product, size: selectedSize, quantity })
+                    );
+                    dispatch(openCart());
+                    toast.success(
+                      `Added ${quantity} × ${product.name} (${selectedSize}) to bag`
+                    );
+                  }}
+                  className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2.5 bg-[#18181B] hover:bg-[#C67D00] text-white keep-white font-bold px-8 py-3.5 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-0.5 cursor-pointer text-xs sm:text-sm uppercase tracking-wider"
+                >
+                  <ShoppingBag className="w-4 h-4 text-[#FCA600]" />
+                  <span>
+                    Add to Bag — {formatPrice(Number(product.price) * quantity)}
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5 pt-2 text-xs text-[#6B5E4C] dark:text-gray-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  Ready to Ship Direct
                 </span>
-                {item}
-              </p>
-            ))}
-          </div>
-
-          {/* CTA Actions */}
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => {
-                const message = `Hello, I'm interested in ${product.name} (Article No: ${product.article_no}).\n\n${product.description}\n\nCheck it out here: ${productUrl}`;
-                window.open(
-                  `https://wa.me/923279988069?text=${encodeURIComponent(message)}`,
-                  "_blank"
-                );
-              }}
-              className="inline-flex items-center gap-2.5 bg-[#FCA600] hover:bg-[#E59500] text-black font-bold px-8 py-3.5 rounded-full transition-all duration-300 shadow-md hover:shadow-xl hover:-translate-y-0.5 cursor-pointer text-xs sm:text-sm uppercase tracking-wider"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>Inquire on WhatsApp</span>
-            </button>
-
-            <div className="inline-flex items-center gap-2 text-xs text-[#78716C] dark:text-gray-400 font-medium">
-              <ShieldCheck className="w-4 h-4 text-[#C67D00] dark:text-[#FCA600]" />
-              Factory Direct Pricing
+                <button
+                  type="button"
+                  onClick={() => {
+                    const message = `Hello, I'm interested in bulk pricing for ${product.name} (Article No: ${product.article_no}).\n\nCheck it out here: ${productUrl}`;
+                    window.open(
+                      `https://wa.me/923279988069?text=${encodeURIComponent(message)}`,
+                      "_blank"
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 text-[#C67D00] hover:underline font-semibold cursor-pointer"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Need Bulk / Custom Branding? Ask on WhatsApp
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* B2B Manufacturing Highlights */}
+              <div className="mt-6 pt-5 border-t border-[#C67D00]/20 dark:border-gray-800 space-y-2.5">
+                {[
+                  "OEM & Custom Private Labeling Available",
+                  "Worldwide Bulk Export & Custom Weight / Sizing",
+                  "Full-Grain Materials & Competition Durability",
+                ].map((item) => (
+                  <p
+                    key={item}
+                    className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-[#494540] dark:text-gray-300"
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[#FCA600]/15 text-[#C67D00] dark:text-[#FCA600] flex items-center justify-center shrink-0">
+                      <Check className="w-3 h-3" />
+                    </span>
+                    {item}
+                  </p>
+                ))}
+              </div>
+
+              {/* CTA Actions */}
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const message = `Hello, I'm interested in ${product.name} (Article No: ${product.article_no}).\n\n${product.description}\n\nCheck it out here: ${productUrl}`;
+                    window.open(
+                      `https://wa.me/923279988069?text=${encodeURIComponent(message)}`,
+                      "_blank"
+                    );
+                  }}
+                  className="inline-flex items-center gap-2.5 bg-[#FCA600] hover:bg-[#E59500] text-black font-bold px-8 py-3.5 rounded-full transition-all duration-300 shadow-md hover:shadow-xl hover:-translate-y-0.5 cursor-pointer text-xs sm:text-sm uppercase tracking-wider"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Inquire on WhatsApp</span>
+                </button>
+
+                <div className="inline-flex items-center gap-2 text-xs text-[#78716C] dark:text-gray-400 font-medium">
+                  <ShieldCheck className="w-4 h-4 text-[#C67D00] dark:text-[#FCA600]" />
+                  Factory Direct Pricing
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
 

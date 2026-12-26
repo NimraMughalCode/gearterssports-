@@ -208,13 +208,49 @@ export async function deleteSubcategory(id) {
 ////////////////////
 
 // ✅ Get all products (relational join with subcategories, display order first, newest uploaded first)
+function parseSizesInput(value) {
+  if (Array.isArray(value)) {
+    return value.map((s) => String(s).trim()).filter(Boolean);
+  }
+  if (typeof value === "string") {
+    return value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return ["10oz", "12oz", "14oz", "16oz"];
+}
+
+function parseOptionalPrice(value) {
+  if (value === "" || value === null || value === undefined) return null;
+  const num = Number(value);
+  return Number.isFinite(num) && num >= 0 ? Number(num.toFixed(2)) : null;
+}
+
 export async function getProducts() {
+  const fullSelect =
+    "id, name, article_no, description, img_src, other_images, slug, display_order, created_at, subcategory_id, price, compare_at_price, is_purchasable, available_sizes, stock_qty, subcategories(id, title, slug, category_id)";
+  const baseSelect =
+    "id, name, article_no, description, img_src, other_images, slug, display_order, created_at, subcategory_id, subcategories(id, title, slug, category_id)";
+
   let { data, error } = await supabase
     .from("products")
-    .select("id, name, article_no, description, img_src, other_images, slug, display_order, created_at, subcategory_id, subcategories(id, title, slug, category_id)")
+    .select(fullSelect)
     .order("display_order", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .order("id", { ascending: false });
+
+  // Graceful fallback if supabase_shop_pricing_setup.sql hasn't been executed yet
+  if (error && (error.code === "42703" || error.message?.includes("price"))) {
+    const fallback = await supabase
+      .from("products")
+      .select(baseSelect)
+      .order("display_order", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+    data = fallback.data;
+    error = fallback.error;
+  }
 
   if (error) throw new Error(error.message);
 
@@ -253,6 +289,11 @@ export async function addProduct({
   other_images,
   slug,
   display_order,
+  price,
+  compare_at_price,
+  is_purchasable,
+  available_sizes,
+  stock_qty,
 }) {
   const finalSlug = slug || generateSlug(name, article_no);
 
@@ -293,8 +334,28 @@ export async function addProduct({
     payload.display_order = parsedOrder;
   }
 
+  const parsedPrice = parseOptionalPrice(price);
+  const parsedComparePrice = parseOptionalPrice(compare_at_price);
+  if (parsedPrice !== null) payload.price = parsedPrice;
+  if (parsedComparePrice !== null) payload.compare_at_price = parsedComparePrice;
+  if (is_purchasable !== undefined) payload.is_purchasable = Boolean(is_purchasable);
+  if (available_sizes !== undefined && available_sizes !== "") {
+    payload.available_sizes = parseSizesInput(available_sizes);
+  }
+  if (stock_qty !== undefined && stock_qty !== "" && stock_qty !== null) {
+    const parsedStock = parseInt(stock_qty, 10);
+    if (!isNaN(parsedStock) && parsedStock >= 0) payload.stock_qty = parsedStock;
+  }
+
   const { error } = await supabase.from("products").insert([payload]);
-  if (error) throw new Error("Failed to add product: " + error.message);
+  if (error) {
+    if (error.code === "42703" || error.message?.includes("price")) {
+      throw new Error(
+        "Please run supabase_shop_pricing_setup.sql in your Supabase SQL Editor to enable shop pricing columns."
+      );
+    }
+    throw new Error("Failed to add product: " + error.message);
+  }
 }
 
 // ✅ Update product
@@ -340,6 +401,20 @@ export async function updateProduct({ id, ...fields }) {
     }
   }
 
+  if (fields.price !== undefined) {
+    fields.price = parseOptionalPrice(fields.price);
+  }
+  if (fields.compare_at_price !== undefined) {
+    fields.compare_at_price = parseOptionalPrice(fields.compare_at_price);
+  }
+  if (fields.available_sizes !== undefined) {
+    fields.available_sizes = parseSizesInput(fields.available_sizes);
+  }
+  if (fields.stock_qty !== undefined) {
+    const parsedStock = parseInt(fields.stock_qty, 10);
+    fields.stock_qty = !isNaN(parsedStock) && parsedStock >= 0 ? parsedStock : 100;
+  }
+
   delete fields.subcategories;
 
   const { error } = await supabase
@@ -347,7 +422,14 @@ export async function updateProduct({ id, ...fields }) {
     .update(fields)
     .eq("id", id);
 
-  if (error) throw new Error("Failed to update product: " + error.message);
+  if (error) {
+    if (error.code === "42703" || error.message?.includes("price")) {
+      throw new Error(
+        "Please run supabase_shop_pricing_setup.sql in your Supabase SQL Editor to enable shop pricing columns."
+      );
+    }
+    throw new Error("Failed to update product: " + error.message);
+  }
 }
 
 // ✅ Quick update display position for a product
@@ -398,38 +480,47 @@ export async function fetchProduct(id) {
 export async function fetchProductBySlug(slug) {
   if (!slug) return null;
 
-  const selectQuery = "id, name, article_no, description, img_src, other_images, slug, display_order, created_at, subcategory_id, subcategories(id, title, slug, category_id)";
+  const fullSelect =
+    "id, name, article_no, description, img_src, other_images, slug, display_order, created_at, subcategory_id, price, compare_at_price, is_purchasable, available_sizes, stock_qty, subcategories(id, title, slug, category_id)";
+  const baseSelect =
+    "id, name, article_no, description, img_src, other_images, slug, display_order, created_at, subcategory_id, subcategories(id, title, slug, category_id)";
   const normalize = (prod) => (prod ? { ...prod, subcategory: prod.subcategories?.title || "" } : null);
 
-  // 1. Try direct slug match
-  const { data, error } = await supabase
-    .from("products")
-    .select(selectQuery)
-    .eq("slug", slug)
-    .single();
+  async function findByField(field, value) {
+    let { data, error } = await supabase
+      .from("products")
+      .select(fullSelect)
+      .eq(field, value)
+      .single();
 
-  if (!error && data) return normalize(data);
+    if (error && (error.code === "42703" || error.message?.includes("price"))) {
+      const fallback = await supabase
+        .from("products")
+        .select(baseSelect)
+        .eq(field, value)
+        .single();
+      data = fallback.data;
+      error = fallback.error;
+    }
+
+    return !error && data ? normalize(data) : null;
+  }
+
+  // 1. Try direct slug match
+  const bySlug = await findByField("slug", slug);
+  if (bySlug) return bySlug;
 
   // 2. Fallback: If slug is numeric, check by id
   if (!isNaN(slug)) {
-    const { data: byId } = await supabase
-      .from("products")
-      .select(selectQuery)
-      .eq("id", slug)
-      .single();
-    if (byId) return normalize(byId);
+    const byId = await findByField("id", slug);
+    if (byId) return byId;
   }
 
   // 3. Fallback: Check if slug ends with -[id] (e.g. product-name-23)
   const idMatch = String(slug).match(/-(\d+)$/);
   if (idMatch) {
-    const extractedId = idMatch[1];
-    const { data: byExtractedId } = await supabase
-      .from("products")
-      .select(selectQuery)
-      .eq("id", extractedId)
-      .single();
-    if (byExtractedId) return normalize(byExtractedId);
+    const byExtractedId = await findByField("id", idMatch[1]);
+    if (byExtractedId) return byExtractedId;
   }
 
   return null;

@@ -6,6 +6,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 
 import { fetchCategories } from "@/ReduxToolkit/CategoriesSlice";
 import { fetchProducts } from "@/ReduxToolkit/ProductsSlice";
+import { useStoreMode } from "@/context/StoreModeContext";
+import { isProductShopReady } from "@/app/utils/storeConfig";
 
 import ProductCard from "@/components/ProductCard";
 
@@ -36,9 +38,11 @@ function Products() {
   } = useSelector((state) => state.products || {});
 
   // ------------------ LOCAL STATE ------------------
+  const { isShopMode } = useStoreMode();
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedSubcategory, setSelectedSubcategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState("featured");
 
   // ------------------ FETCH DATA ------------------
   useEffect(() => {
@@ -81,7 +85,8 @@ function Products() {
  const hasActiveFilters =
   searchTerm.trim() !== "" ||
   selectedCategory !== "all" ||
-  selectedSubcategory !== "all";
+  selectedSubcategory !== "all" ||
+  sortBy !== "featured";
 
 
 
@@ -89,10 +94,16 @@ function Products() {
   setSearchTerm("");
   setSelectedCategory("all");
   setSelectedSubcategory("all");
+  setSortBy("featured");
 };
 
   const filteredProducts = useMemo(() => {
   let list = Array.isArray(products) ? products : [];
+
+  // In Ready-to-Buy Shop mode, only show products that have a price set in Admin
+  if (isShopMode) {
+    list = list.filter(isProductShopReady);
+  }
 
   // 1️⃣ CATEGORY FILTER
   if (urlCategory) {
@@ -136,6 +147,13 @@ function Products() {
     );
   }
 
+  // 4️⃣ SHOP PRICE SORT
+  if (isShopMode && sortBy === "price_asc") {
+    list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
+  } else if (isShopMode && sortBy === "price_desc") {
+    list = [...list].sort((a, b) => Number(b.price) - Number(a.price));
+  }
+
   return list;
 }, [
   products,
@@ -144,6 +162,8 @@ function Products() {
   selectedCategory,
   selectedSubcategory,
   searchTerm,
+  isShopMode,
+  sortBy,
 ]);
 
 
@@ -166,6 +186,10 @@ function Products() {
       <>
         {urlCategory}
         <span className="italic font-semibold text-[#FCA600]"> Products</span>
+      </>
+    ) : isShopMode ? (
+      <>
+        Shop <span className="italic font-semibold text-[#FCA600]">In-Stock Gear</span>
       </>
     ) : (
       <>
@@ -225,6 +249,21 @@ function Products() {
       </option>
     ))}
   </select>
+
+  {/* PRICE SORT IN SHOP MODE */}
+  {isShopMode && (
+    <select
+      value={sortBy}
+      onChange={(e) => setSortBy(e.target.value)}
+      className="w-full md:w-[200px] h-[44px] dark:bg-black bg-white border dark:border-gray-600 border-[#C67D00]/30 dark:text-white text-[#18181B] px-4 rounded-md
+                 focus:outline-none focus:border-[#FCA600] shadow-sm"
+      aria-label="Sort by price"
+    >
+      <option value="featured">Sort: Featured</option>
+      <option value="price_asc">Price: Low to High</option>
+      <option value="price_desc">Price: High to Low</option>
+    </select>
+  )}
 
   {hasActiveFilters && (
   <button

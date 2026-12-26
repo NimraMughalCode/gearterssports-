@@ -6,6 +6,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchCategories } from "@/ReduxToolkit/CategoriesSlice";
 import { fetchProducts } from "@/ReduxToolkit/ProductsSlice";
 import ProductCard from "@/components/ProductCard";
+import { useStoreMode } from "@/context/StoreModeContext";
+import { isProductShopReady } from "@/app/utils/storeConfig";
 
 const CATEGORIES_VIEWED_KEY = "categories-section-viewed";
 
@@ -24,6 +26,7 @@ function Products() {
   const searchParams = useSearchParams();
   const urlCategory = searchParams.get("category");
   const urlSubcategory = searchParams.get("subcategory");
+  const { isShopMode } = useStoreMode();
 
   // ✅ REDUX STATE (SAFE DEFAULTS)
   const {
@@ -108,7 +111,10 @@ function Products() {
   // --------------------------------------
   // ✅ SAFE PRODUCT FILTERING
   // --------------------------------------
-  const safeProducts = Array.isArray(products) ? products : [];
+  const rawProducts = Array.isArray(products) ? products : [];
+  const safeProducts = isShopMode
+    ? rawProducts.filter(isProductShopReady)
+    : rawProducts;
 
   const filteredProducts = !urlCategory
     ? safeProducts

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Upload, X, Image as ImageIcon, Plus, Trash2, Pin, Check, Search, RotateCcw, ArrowUpDown, Sparkles } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Plus, Trash2, Pin, Search, ShoppingBag, DollarSign } from 'lucide-react';
+import { isProductShopReady, formatPrice } from '@/app/utils/storeConfig';
 
 
 export default function ProductsManager({
@@ -13,6 +14,14 @@ export default function ProductsManager({
   selectedSubcategory,
   displayOrder,
   setDisplayOrder,
+  price,
+  setPrice,
+  compareAtPrice,
+  setCompareAtPrice,
+  isPurchasable,
+  setIsPurchasable,
+  availableSizes,
+  setAvailableSizes,
   productImageFile,
   setProductName,
   setArticleNo,
@@ -35,6 +44,7 @@ export default function ProductsManager({
   const [filterSubcategory, setFilterSubcategory] = useState('');
   const [adminSearch, setAdminSearch] = useState('');
   const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
+  const [filterShopStatus, setFilterShopStatus] = useState('all'); // 'all' | 'shop_ready' | 'inquiry_only'
 
   // STATES FOR ADD PRODUCT MODE
   const [productImageType, setProductImageType] = useState("file");
@@ -92,6 +102,12 @@ export default function ProductsManager({
       list = list.filter((p) => p.display_order !== null && p.display_order !== undefined);
     }
 
+    if (filterShopStatus === 'shop_ready') {
+      list = list.filter((p) => isProductShopReady(p));
+    } else if (filterShopStatus === 'inquiry_only') {
+      list = list.filter((p) => !isProductShopReady(p));
+    }
+
     if (adminSearch.trim()) {
       const q = adminSearch.toLowerCase().trim();
       list = list.filter(
@@ -103,7 +119,13 @@ export default function ProductsManager({
     }
 
     return list;
-  }, [products, filterSubcategory, filterPinnedOnly, adminSearch]);
+  }, [products, filterSubcategory, filterPinnedOnly, filterShopStatus, adminSearch]);
+
+  const shopReadyCount = useMemo(
+    () => (products || []).filter((p) => isProductShopReady(p)).length,
+    [products]
+  );
+  const inquiryOnlyCount = (products?.length || 0) - shopReadyCount;
 
   return (
     <>
@@ -191,6 +213,81 @@ export default function ProductsManager({
               rows={3}
               className="p-2.5 w-full bg-gray-800 border border-yellow-500/60 rounded focus:border-yellow-400 text-white outline-none"
             />
+          </div>
+
+          {/* SHOP PRICING & VARIANT AVAILABILITY */}
+          <div className="p-4 rounded-lg bg-gray-800/80 border border-yellow-500/40 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-yellow-300 font-semibold text-sm flex items-center gap-2">
+                  <ShoppingBag className="w-4 h-4 text-yellow-400" />
+                  Ready-to-Buy Shop Pricing (Optional)
+                </h4>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  Products with a USD price appear on the Shop subdomain with Add to Cart. Leave price blank for B2B Inquiry-only items.
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-xs text-white cursor-pointer select-none bg-gray-900 px-3 py-1.5 rounded-lg border border-yellow-500/40">
+                <input
+                  type="checkbox"
+                  checked={isPurchasable}
+                  onChange={(e) => setIsPurchasable && setIsPurchasable(e.target.checked)}
+                  className="accent-yellow-400 w-3.5 h-3.5"
+                />
+                Shop Ready when priced
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                  Shop Price (USD)
+                </label>
+                <div className="relative">
+                  <DollarSign className="w-4 h-4 text-yellow-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={price || ''}
+                    onChange={(e) => setPrice && setPrice(e.target.value)}
+                    placeholder="e.g. 69.00"
+                    className="p-2.5 pl-8 w-full bg-gray-900 border border-yellow-500/60 rounded focus:border-yellow-400 text-white outline-none placeholder:text-gray-500 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                  Compare-At Price (USD)
+                </label>
+                <div className="relative">
+                  <DollarSign className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={compareAtPrice || ''}
+                    onChange={(e) => setCompareAtPrice && setCompareAtPrice(e.target.value)}
+                    placeholder="e.g. 89.00"
+                    className="p-2.5 pl-8 w-full bg-gray-900 border border-yellow-500/60 rounded focus:border-yellow-400 text-white outline-none placeholder:text-gray-500 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                  Available Sizes / Weights
+                </label>
+                <input
+                  type="text"
+                  value={availableSizes || ''}
+                  onChange={(e) => setAvailableSizes && setAvailableSizes(e.target.value)}
+                  placeholder="10oz, 12oz, 14oz, 16oz"
+                  className="p-2.5 w-full bg-gray-900 border border-yellow-500/60 rounded focus:border-yellow-400 text-white outline-none placeholder:text-gray-500 text-sm"
+                />
+              </div>
+            </div>
           </div>
 
           {/* MAIN IMAGE SECTION */}
@@ -405,15 +502,80 @@ export default function ProductsManager({
 
       {/* All Products */}
       <section className="mt-10">
-        <h2 className="text-2xl font-bold text-yellow-400 mb-4">All Products ({products.length})</h2>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <h2 className="text-2xl font-bold text-yellow-400">
+            All Products ({filteredProducts.length} / {products.length})
+          </h2>
 
-        {/* Filter Tabs */}
+          {/* Admin Search */}
+          <div className="relative w-full md:w-72">
+            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={adminSearch}
+              onChange={(e) => setAdminSearch(e.target.value)}
+              placeholder="Search name, article no..."
+              className="w-full pl-9 pr-3 py-2 bg-gray-900 border border-yellow-500/40 rounded-lg text-sm text-white placeholder:text-gray-500 outline-none focus:border-yellow-400"
+            />
+          </div>
+        </div>
+
+        {/* Shop Readiness Filter Tabs */}
+        <div className="flex flex-wrap items-center gap-2 mb-4 pb-4 border-b border-gray-800">
+          <span className="text-xs uppercase tracking-wider text-gray-400 font-semibold mr-1">
+            Storefront Filter:
+          </span>
+          <button
+            onClick={() => setFilterShopStatus('all')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              filterShopStatus === 'all'
+                ? 'bg-yellow-500 text-black'
+                : 'bg-gray-800 hover:bg-gray-700 text-gray-200'
+            }`}
+          >
+            All ({products.length})
+          </button>
+          <button
+            onClick={() => setFilterShopStatus('shop_ready')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+              filterShopStatus === 'shop_ready'
+                ? 'bg-emerald-500 text-black'
+                : 'bg-gray-800 hover:bg-gray-700 text-emerald-300 border border-emerald-500/30'
+            }`}
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            Shop Ready / Priced ({shopReadyCount})
+          </button>
+          <button
+            onClick={() => setFilterShopStatus('inquiry_only')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              filterShopStatus === 'inquiry_only'
+                ? 'bg-gray-200 text-black'
+                : 'bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700'
+            }`}
+          >
+            Inquiry Only ({inquiryOnlyCount})
+          </button>
+          <button
+            onClick={() => setFilterPinnedOnly((v) => !v)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
+              filterPinnedOnly
+                ? 'bg-yellow-400 text-black'
+                : 'bg-gray-800 hover:bg-gray-700 text-yellow-300 border border-yellow-500/30'
+            }`}
+          >
+            <Pin className="w-3.5 h-3.5" />
+            Pinned Only
+          </button>
+        </div>
+
+        {/* Subcategory Filter Tabs */}
         <div className="flex flex-wrap gap-2 mb-6">
           <button
             onClick={() => setFilterSubcategory('')}
             className={`px-3 py-1.5 rounded-lg text-sm transition ${!filterSubcategory ? 'bg-yellow-500 text-black font-bold' : 'bg-gray-800 hover:bg-gray-700 text-white'}`}
           >
-            All Products
+            All Categories
           </button>
           {Array.from(new Set(products.map((prod) => prod.subcategory).filter(Boolean))).map((subcat) => (
             <button
@@ -428,9 +590,7 @@ export default function ProductsManager({
 
         {/* Filtered Product List */}
         <div className="space-y-4">
-          {products
-            .filter((prod) => (filterSubcategory ? prod.subcategory === filterSubcategory : true))
-            .map((prod) => (
+          {filteredProducts.map((prod) => (
               <div
                 key={prod.id}
                 className="bg-gray-900 border border-yellow-500/50 rounded-xl p-5 shadow-lg"
@@ -522,6 +682,94 @@ export default function ProductsManager({
                         placeholder="Description"
                         rows={3}
                       />
+                    </div>
+
+                    {/* EDIT SHOP PRICING & AVAILABILITY */}
+                    <div className="p-4 bg-gray-800/80 rounded-lg border border-yellow-500/40 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-yellow-300 uppercase flex items-center gap-1.5">
+                          <ShoppingBag className="w-3.5 h-3.5 text-yellow-400" />
+                          Shop Pricing & Variants
+                        </span>
+                        <label className="flex items-center gap-2 text-xs text-white cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={editingProduct.is_purchasable !== false}
+                            onChange={(e) =>
+                              setEditingProduct({
+                                ...editingProduct,
+                                is_purchasable: e.target.checked,
+                              })
+                            }
+                            className="accent-yellow-400 w-3.5 h-3.5"
+                          />
+                          Shop Ready when priced
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                            Shop Price (USD)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={editingProduct.price ?? ''}
+                            onChange={(e) =>
+                              setEditingProduct({
+                                ...editingProduct,
+                                price: e.target.value === '' ? null : e.target.value,
+                              })
+                            }
+                            placeholder="Blank = Inquiry Only"
+                            className="p-2.5 bg-gray-900 border border-yellow-500/60 rounded text-white w-full outline-none focus:border-yellow-400 text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                            Compare-At Price (USD)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={editingProduct.compare_at_price ?? ''}
+                            onChange={(e) =>
+                              setEditingProduct({
+                                ...editingProduct,
+                                compare_at_price: e.target.value === '' ? null : e.target.value,
+                              })
+                            }
+                            placeholder="Optional original price"
+                            className="p-2.5 bg-gray-900 border border-yellow-500/60 rounded text-white w-full outline-none focus:border-yellow-400 text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                            Available Sizes / Weights
+                          </label>
+                          <input
+                            type="text"
+                            value={
+                              Array.isArray(editingProduct.available_sizes)
+                                ? editingProduct.available_sizes.join(', ')
+                                : editingProduct.available_sizes ?? '10oz, 12oz, 14oz, 16oz'
+                            }
+                            onChange={(e) =>
+                              setEditingProduct({
+                                ...editingProduct,
+                                available_sizes: e.target.value,
+                              })
+                            }
+                            placeholder="10oz, 12oz, 14oz, 16oz"
+                            className="p-2.5 bg-gray-900 border border-yellow-500/60 rounded text-white w-full outline-none focus:border-yellow-400 text-sm"
+                          />
+                        </div>
+                      </div>
                     </div>
 
                     {/* EDIT MAIN IMAGE */}
@@ -765,11 +1013,31 @@ export default function ProductsManager({
                   <div>
                     <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                       <div className="flex-1 space-y-1">
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
                           <h3 className="text-xl font-bold text-yellow-400">{prod.name}</h3>
                           {prod.article_no && (
                             <span className="text-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 px-2 py-0.5 rounded font-mono">
                               {prod.article_no}
+                            </span>
+                          )}
+                          {isProductShopReady(prod) ? (
+                            <span className="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
+                              <ShoppingBag className="w-3 h-3" />
+                              Shop: {formatPrice(prod.price)}
+                              {prod.compare_at_price && Number(prod.compare_at_price) > Number(prod.price) && (
+                                <span className="line-through text-emerald-400/70 ml-1">
+                                  {formatPrice(prod.compare_at_price)}
+                                </span>
+                              )}
+                            </span>
+                          ) : (
+                            <span className="text-xs bg-gray-800 text-gray-400 border border-gray-700 px-2.5 py-0.5 rounded-full font-medium">
+                              Inquiry Only
+                            </span>
+                          )}
+                          {prod.display_order !== null && prod.display_order !== undefined && (
+                            <span className="text-xs bg-yellow-500/15 text-yellow-300 border border-yellow-500/30 px-2 py-0.5 rounded font-semibold">
+                              Pos #{prod.display_order}
                             </span>
                           )}
                         </div>

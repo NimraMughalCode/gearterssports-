@@ -4,6 +4,8 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import { ArrowRight, ArrowUpRight, Layers, Sparkles } from "lucide-react";
+import { useStoreMode } from "@/context/StoreModeContext";
+import { isProductShopReady } from "@/app/utils/storeConfig";
 
 /**
  * Renders a category or product image with a subtle fallback icon when no src is present.
@@ -53,7 +55,13 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
   const { categories = [], loading: categoriesLoading } = useSelector(
     (state) => state.categories || {}
   );
-  const { products = [] } = useSelector((state) => state.products || {});
+  const { products: allProducts = [] } = useSelector((state) => state.products || {});
+  const { isShopMode } = useStoreMode();
+
+  const products = useMemo(
+    () => (isShopMode ? allProducts.filter(isProductShopReady) : allProducts),
+    [allProducts, isShopMode]
+  );
 
   const [hoveredCatId, setHoveredCatId] = useState(null);
   const [hoveredSubTitle, setHoveredSubTitle] = useState(null);

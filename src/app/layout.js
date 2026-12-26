@@ -6,7 +6,9 @@ import FloatingWhatsApp from "@/components/WhatsAppFloating";
 import { Toaster } from 'react-hot-toast';
 import ReduxProvider from "@/ReduxToolkit/Provider";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { StoreModeProvider } from "@/context/StoreModeContext";
 import MainWrapper from "@/components/MainWrapper";
+import CartDrawer from "@/components/CartDrawer";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -137,11 +139,14 @@ export default function RootLayout({ children }) {
       >
         <ReduxProvider>
           <ThemeProvider>
-            <Toaster position="top-right" />
-            <Header />
-            <MainWrapper>{children}</MainWrapper>
-            <Footer />
-            <FloatingWhatsApp />
+            <StoreModeProvider>
+              <Toaster position="top-right" />
+              <Header />
+              <MainWrapper>{children}</MainWrapper>
+              <Footer />
+              <FloatingWhatsApp />
+              <CartDrawer />
+            </StoreModeProvider>
           </ThemeProvider>
         </ReduxProvider>
       </body>

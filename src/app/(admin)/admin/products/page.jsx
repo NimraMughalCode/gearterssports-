@@ -34,6 +34,10 @@ export default function AdminProductsPage() {
   const [productDescription, setProductDescription] = useState("");
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
   const [displayOrder, setDisplayOrder] = useState("");
+  const [price, setPrice] = useState("");
+  const [compareAtPrice, setCompareAtPrice] = useState("");
+  const [isPurchasable, setIsPurchasable] = useState(true);
+  const [availableSizes, setAvailableSizes] = useState("10oz, 12oz, 14oz, 16oz");
   const [productImageFile, setProductImageFile] = useState(null);
   const [otherImages, setOtherImages] = useState([]);
   const [otherImageFiles, setOtherImageFiles] = useState([]);
@@ -138,6 +142,10 @@ export default function AdminProductsPage() {
         subcategory: selectedSubcategory,
         other_images: allOtherImages,
         display_order: displayOrder,
+        price,
+        compare_at_price: compareAtPrice,
+        is_purchasable: isPurchasable,
+        available_sizes: availableSizes,
       });
 
       // Reset fields
@@ -146,6 +154,10 @@ export default function AdminProductsPage() {
       setProductDescription("");
       setSelectedSubcategory("");
       setDisplayOrder("");
+      setPrice("");
+      setCompareAtPrice("");
+      setIsPurchasable(true);
+      setAvailableSizes("10oz, 12oz, 14oz, 16oz");
       setProductImageFile(null);
       setOtherImages([]);
       setOtherImageFiles([]);
@@ -235,6 +247,10 @@ export default function AdminProductsPage() {
         subcategory,
         other_images: finalOtherImages,
         display_order: editingProduct.display_order,
+        price: editingProduct.price,
+        compare_at_price: editingProduct.compare_at_price,
+        is_purchasable: editingProduct.is_purchasable !== false,
+        available_sizes: editingProduct.available_sizes,
       });
 
       setEditingProduct(null);
@@ -325,6 +341,14 @@ export default function AdminProductsPage() {
           selectedSubcategory={selectedSubcategory}
           displayOrder={displayOrder}
           setDisplayOrder={setDisplayOrder}
+          price={price}
+          setPrice={setPrice}
+          compareAtPrice={compareAtPrice}
+          setCompareAtPrice={setCompareAtPrice}
+          isPurchasable={isPurchasable}
+          setIsPurchasable={setIsPurchasable}
+          availableSizes={availableSizes}
+          setAvailableSizes={setAvailableSizes}
           productImageFile={productImageFile}
           setProductName={setProductName}
           setArticleNo={setArticleNo}

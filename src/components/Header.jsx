@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@iconify/react";
-import { Menu, X, ChevronDown, ArrowRight } from "lucide-react";
+import { Menu, X, ChevronDown, ArrowRight, ShoppingBag, User } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,6 +11,9 @@ import ThemeToggle from "@/components/ThemeToggle";
 import ProductsFlyout from "@/components/ProductsFlyout";
 import { fetchCategories } from "@/ReduxToolkit/CategoriesSlice";
 import { fetchProducts } from "@/ReduxToolkit/ProductsSlice";
+import { openCart, selectCartCount } from "@/ReduxToolkit/CartSlice";
+import { useStoreMode } from "@/context/StoreModeContext";
+import { supabase } from "@/app/utils/supabaseClient";
 
 export default function Header() {
   const router = useRouter();
@@ -22,12 +25,44 @@ export default function Header() {
     (state) => state.categories || {}
   );
   const { fetched: productsFetched } = useSelector((state) => state.products || {});
+  const cartCount = useSelector(selectCartCount);
+  const { isShopMode, shopHref, showcaseHref } = useStoreMode();
 
   const [scrolled, setScrolled] = useState(false);
   const [menuOpenPath, setMenuOpenPath] = useState(null);
   const [productsOpenPath, setProductsOpenPath] = useState(null);
   const [mobileProductsOpenPath, setMobileProductsOpenPath] = useState(null);
+  const [customerEmail, setCustomerEmail] = useState(null);
   const closeTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (isAdmin) return;
+    let active = true;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!active) return;
+      if (!session?.user) {
+        setCustomerEmail(null);
+        return;
+      }
+      const { data: userData, error } = await supabase.auth.getUser();
+      if (!active) return;
+      if (error || !userData?.user) {
+        await supabase.auth.signOut();
+        if (active) setCustomerEmail(null);
+        return;
+      }
+      setCustomerEmail(userData.user.email || null);
+    });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setCustomerEmail(session?.user?.email || null);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [isAdmin]);
 
   // Derive open states against current pathname so route navigation automatically closes menus
   const menuOpen = menuOpenPath === pathname;
@@ -151,18 +186,16 @@ export default function Header() {
               onClick={closeProductsFlyout}
               aria-expanded={productsOpen}
               aria-haspopup="true"
-              className={`inline-flex items-center gap-1 transition ${
-                isProductsRoute || productsOpen
-                  ? "text-[#FCA600] font-semibold"
-                  : "hover:text-[#FCA600]"
-              }`}
+              className={`inline-flex items-center gap-1 transition ${isProductsRoute || productsOpen
+                ? "text-[#FCA600] font-semibold"
+                : "hover:text-[#FCA600]"
+                }`}
             >
               <span>Products</span>
               <ChevronDown
                 size={14}
-                className={`transition-transform duration-300 ${
-                  productsOpen ? "rotate-180" : "rotate-0"
-                }`}
+                className={`transition-transform duration-300 ${productsOpen ? "rotate-180" : "rotate-0"
+                  }`}
               />
             </Link>
           </div>
@@ -197,9 +230,83 @@ export default function Header() {
           </Link>
         </nav>
 
-        {/* Actions (Desktop: Social Icons + Theme Toggle) */}
-        <div className="hidden md:flex items-center space-x-4" onMouseEnter={closeProductsFlyout}>
+        {/* Actions (Desktop: Shop Now / Account / Cart Bag + Social Icons) */}
+        <div className="hidden md:flex items-center space-x-3" onMouseEnter={closeProductsFlyout}>
           {/* <ThemeToggle /> */}
+          {/* 
+          {isShopMode ? (
+            <>
+              {showcaseHref.startsWith("/") ? (
+                <Link
+                  href={showcaseHref}
+                  className="text-xs font-semibold text-[#5E5241] hover:text-[#C67D00] transition px-3 py-1.5 rounded-full border border-[#E6D9C2] bg-white/80"
+                  title="Switch to Custom Manufacturing B2B Site"
+                >
+                  Custom OEM
+                </Link>
+              ) : (
+                <a
+                  href={showcaseHref}
+                  className="text-xs font-semibold text-[#5E5241] hover:text-[#C67D00] transition px-3 py-1.5 rounded-full border border-[#E6D9C2] bg-white/80"
+                  title="Switch to Custom Manufacturing B2B Site"
+                >
+                  Custom OEM
+                </a>
+              )}
+
+              <Link
+                href={customerEmail ? "/account" : "/login"}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B] hover:text-[#C67D00] transition px-3 py-1.5 rounded-full border border-[#E6D9C2] bg-white/90"
+                title={customerEmail ? `Signed in as ${customerEmail}` : "Sign In or Track Orders"}
+              >
+                <User className="w-3.5 h-3.5 text-[#C67D00]" />
+                <span>{customerEmail ? "Account" : "Sign In"}</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => dispatch(openCart())}
+                className="relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-wider transition shadow-md cursor-pointer"
+                aria-label="Open shopping cart"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Bag</span>
+                {cartCount > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.5 min-w-[20px] rounded-full bg-[#FCA600] text-black text-[11px] font-extrabold leading-none text-center">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href={customerEmail ? "/account" : "/login"}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5E5241] hover:text-[#C67D00] transition px-3 py-1.5 rounded-full border border-[#E6D9C2] bg-white/80"
+              >
+                <User className="w-3.5 h-3.5 text-[#C67D00]" />
+                <span>{customerEmail ? "Account" : "Sign In"}</span>
+              </Link>
+
+              {shopHref.startsWith("/") ? (
+                <Link
+                  href={shopHref}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-wider transition shadow-md"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
+                  <span>Shop Now</span>
+                </Link>
+              ) : (
+                <a
+                  href={shopHref}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-wider transition shadow-md"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
+                  <span>Shop Now</span>
+                </a>
+              )}
+            </>
+          )} */}
 
           <Link href="https://www.facebook.com/share/16oHMtQQQS/?mibextid=wwXIfr" target="_blank">
             <Icon icon="logos:facebook" width="26" height="26" className="hover:opacity-80 transition" />
@@ -210,9 +317,47 @@ export default function Header() {
           </Link>
         </div>
 
-        {/* Mobile Actions: Theme Toggle + Menu Hamburger */}
-        <div className="md:hidden flex items-center space-x-3">
+        {/* Mobile Actions: Account + Cart/Shop + Menu Hamburger */}
+        <div className="md:hidden flex items-center space-x-2">
           {/* <ThemeToggle /> */}
+          <Link
+            href={customerEmail ? "/account" : "/login"}
+            className="p-2 rounded-full border border-[#E6D9C2] bg-white text-[#18181B]"
+            aria-label={customerEmail ? "My Account" : "Sign In"}
+          >
+            <User className="w-4 h-4 text-[#C67D00]" />
+          </Link>
+          {isShopMode ? (
+            <button
+              type="button"
+              onClick={() => dispatch(openCart())}
+              className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold"
+              aria-label="Open shopping cart"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              {cartCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#FCA600] text-black text-[10px] font-extrabold leading-none">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+          ) : shopHref.startsWith("/") ? (
+            <Link
+              href={shopHref}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#18181B] text-white keep-white text-[11px] font-bold uppercase tracking-wide"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
+              <span>Shop</span>
+            </Link>
+          ) : (
+            <a
+              href={shopHref}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#18181B] text-white keep-white text-[11px] font-bold uppercase tracking-wide"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
+              <span>Shop</span>
+            </a>
+          )}
           <button
             onClick={toggleMobileMenu}
             className="p-2 rounded-md z-[60] text-current"
@@ -224,15 +369,17 @@ export default function Header() {
       </div>
 
       {/* Desktop Products Hover Flyout Mega-Menu */}
-      {productsOpen && (
-        <div className="hidden md:block">
-          <ProductsFlyout
-            onClose={closeProductsFlyout}
-            onMouseEnter={openProductsFlyout}
-            onMouseLeave={scheduleCloseProductsFlyout}
-          />
-        </div>
-      )}
+      {
+        productsOpen && (
+          <div className="hidden md:block">
+            <ProductsFlyout
+              onClose={closeProductsFlyout}
+              onMouseEnter={openProductsFlyout}
+              onMouseLeave={scheduleCloseProductsFlyout}
+            />
+          </div>
+        )
+      }
 
       {/* Mobile Menu Drawer */}
       <nav
@@ -269,9 +416,8 @@ export default function Header() {
               >
                 <ChevronDown
                   size={15}
-                  className={`transition-transform duration-300 ${
-                    mobileProductsOpen ? "rotate-180" : "rotate-0"
-                  }`}
+                  className={`transition-transform duration-300 ${mobileProductsOpen ? "rotate-180" : "rotate-0"
+                    }`}
                 />
               </button>
             )}
@@ -334,6 +480,23 @@ export default function Header() {
           Contact
         </Link>
 
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <Link
+            href={customerEmail ? "/account" : "/login"}
+            onClick={closeMobileMenu}
+            className="px-4 py-2 rounded-full border border-[#C67D00]/40 bg-white text-xs font-bold text-[#18181B]"
+          >
+            {customerEmail ? "My Account & Orders" : "Sign In via Email"}
+          </Link>
+          <Link
+            href="/shop"
+            onClick={closeMobileMenu}
+            className="px-4 py-2 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold"
+          >
+            Shop Ready Gear
+          </Link>
+        </div>
+
         {/* Social Icons */}
         <div className="flex items-center space-x-6 pt-2">
           <Link href="https://www.facebook.com/share/16oHMtQQQS/?mibextid=wwXIfr" target="_blank">
@@ -345,6 +508,6 @@ export default function Header() {
           </Link>
         </div>
       </nav>
-    </header>
+    </header >
   );
 }
