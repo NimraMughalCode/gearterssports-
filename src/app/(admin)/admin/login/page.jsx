@@ -36,18 +36,27 @@ export default function AdminLoginPage() {
           return;
         }
 
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const sessionRes = await Promise.race([
+          supabase.auth.getSession(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("Session timeout")), 6000)
+          ),
+        ]);
+        const session = sessionRes?.data?.session;
 
         if (session?.user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("role")
-            .eq("id", session.user.id)
-            .maybeSingle();
+          const profileRes = await Promise.race([
+            supabase
+              .from("profiles")
+              .select("role")
+              .eq("id", session.user.id)
+              .maybeSingle(),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("Profile timeout")), 6000)
+            ),
+          ]);
 
-          if (profile?.role === "admin" && active) {
+          if (profileRes?.data?.role === "admin" && active) {
             router.replace("/admin");
             return;
           }
