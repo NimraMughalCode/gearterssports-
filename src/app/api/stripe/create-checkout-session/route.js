@@ -99,7 +99,6 @@ export async function POST(req) {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       customer_email: customerEmail,
-      payment_method_types: ["card"],
       line_items: lineItems,
       client_reference_id: orderNumber,
       metadata: {

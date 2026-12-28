@@ -233,7 +233,7 @@ export default function Header() {
         {/* Actions (Desktop: Shop Now / Account / Cart Bag + Social Icons) */}
         <div className="hidden md:flex items-center space-x-3" onMouseEnter={closeProductsFlyout}>
           {/* <ThemeToggle /> */}
-          {/* 
+
           {isShopMode ? (
             <>
               {showcaseHref.startsWith("/") ? (
@@ -306,7 +306,7 @@ export default function Header() {
                 </a>
               )}
             </>
-          )} */}
+          )}
 
           <Link href="https://www.facebook.com/share/16oHMtQQQS/?mibextid=wwXIfr" target="_blank">
             <Icon icon="logos:facebook" width="26" height="26" className="hover:opacity-80 transition" />

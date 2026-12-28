@@ -70,8 +70,8 @@ function SuccessContent() {
         if (data.paid) {
           dispatch(clearCart());
 
-          // Send confirmation emails non-blockingly if we have full order record
-          if (data.order) {
+          // Send confirmation emails non-blockingly only if verify-session newly confirmed it (avoid duplicate webhook email)
+          if (data.newlyConfirmed && data.order) {
             fetch("/api/orders/notify", {
               method: "POST",
               headers: { "Content-Type": "application/json" },

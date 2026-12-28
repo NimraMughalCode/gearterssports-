@@ -73,15 +73,13 @@ function CheckoutContent() {
     dispatch(hydrateCart());
   }, [dispatch]);
 
-  const loadUserAndProfile = async (user) => {
-    if (!user) {
-      setSessionUser(null);
-      return;
-    }
-    setSessionUser(user);
-    try {
-      const profile = await getCustomerProfile(user.id);
-      if (profile) {
+  // Separate effect avoids Supabase auth-lock deadlocks inside onAuthStateChange
+  useEffect(() => {
+    if (!sessionUser?.id) return;
+    let active = true;
+    getCustomerProfile(sessionUser.id)
+      .then((profile) => {
+        if (!active || !profile) return;
         const addr = profile.default_address || {};
         setShipping((prev) => ({
           ...prev,
@@ -93,11 +91,14 @@ function CheckoutContent() {
           postalCode: prev.postalCode || addr.postalCode || "",
           country: prev.country || addr.country || "United States",
         }));
-      }
-    } catch (e) {
-      console.warn("Could not preload profile:", e?.message);
-    }
-  };
+      })
+      .catch((e) => {
+        console.warn("Could not preload profile:", e?.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionUser?.id]);
 
   useEffect(() => {
     let active = true;
@@ -113,20 +114,16 @@ function CheckoutContent() {
           }
           return;
         }
-        await loadUserAndProfile(userData.user);
+        if (active) setSessionUser(userData.user);
       }
       if (active) setAuthReady(true);
     });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      if (session?.user) {
-        await loadUserAndProfile(session.user);
-      } else {
-        setSessionUser(null);
-      }
+      setSessionUser(session?.user || null);
     });
 
     return () => {
@@ -162,6 +159,8 @@ function CheckoutContent() {
 
     setPlacingOrder(true);
     const toastId = toast.loading("Connecting securely to Stripe Checkout...");
+    const controller = new AbortController();
+    const fetchTimer = setTimeout(() => controller.abort(), 20000);
 
     try {
       const orderNumber = generateOrderNumber();
@@ -170,6 +169,7 @@ function CheckoutContent() {
       const sessionRes = await fetch("/api/stripe/create-checkout-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           items,
           orderNumber,
@@ -177,6 +177,7 @@ function CheckoutContent() {
           userId: sessionUser.id,
         }),
       });
+      clearTimeout(fetchTimer);
 
       const sessionData = await sessionRes.json();
       if (!sessionRes.ok || !sessionData?.url) {
@@ -184,22 +185,36 @@ function CheckoutContent() {
       }
 
       // 2. Save pending order linked to this Stripe session
-      await createCustomerOrder({
-        userId: sessionUser.id,
-        customerEmail: sessionUser.email,
-        shipping,
-        items,
-        paymentMethod: "stripe",
-        stripeSessionId: sessionData.sessionId,
-        orderNumber,
-        subtotal,
-        shippingFee,
-      });
+      toast.loading("Saving your order details...", { id: toastId });
+      await Promise.race([
+        createCustomerOrder({
+          userId: sessionUser.id,
+          customerEmail: sessionUser.email,
+          shipping,
+          items,
+          paymentMethod: "stripe",
+          stripeSessionId: sessionData.sessionId,
+          orderNumber,
+          subtotal,
+          shippingFee,
+        }),
+        new Promise((_, reject) =>
+          setTimeout(
+            () => reject(new Error("Saving order timed out. Please refresh and try again.")),
+            15000
+          )
+        ),
+      ]);
 
       toast.loading("Redirecting to Stripe...", { id: toastId });
-      window.location.href = sessionData.url;
+      window.location.assign(sessionData.url);
     } catch (err) {
-      toast.error(err.message || "Checkout failed", { id: toastId });
+      clearTimeout(fetchTimer);
+      const message =
+        err?.name === "AbortError"
+          ? "Stripe connection timed out. Please refresh and try again."
+          : err?.message || "Checkout failed";
+      toast.error(message, { id: toastId });
       setPlacingOrder(false);
     }
   };
@@ -319,8 +334,8 @@ function CheckoutContent() {
                   compact
                   title="Verify Email to Continue"
                   subtitle="We'll email a 6-digit code and automatically set up your Gearters account so you can track this order."
-                  onVerified={async (sess) => {
-                    if (sess?.user) await loadUserAndProfile(sess.user);
+                  onVerified={(sess) => {
+                    if (sess?.user) setSessionUser(sess.user);
                   }}
                 />
               )}
