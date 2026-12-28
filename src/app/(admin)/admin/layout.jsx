@@ -62,22 +62,35 @@ export default function AdminLayout({ children }) {
 
   useEffect(() => {
     let active = true;
+    let reverifyTimer = null;
+
+    async function runVerification(session) {
+      const isAdmin = await Promise.race([
+        verifyAdminSession(session),
+        new Promise((resolve) => setTimeout(() => resolve(false), 8000)),
+      ]);
+      if (!active) return;
+
+      if (!isAdmin && !isLoginPage) {
+        router.replace("/admin/login");
+      }
+    }
 
     async function initAuth() {
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const sessionRes = await Promise.race([
+          supabase.auth.getSession(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("Session check timeout")), 8000)
+          ),
+        ]);
 
-        const isAdmin = await verifyAdminSession(session);
-        if (!active) return;
-
-        if (!isAdmin && !isLoginPage) {
-          router.replace("/admin/login");
-        }
+        const session = sessionRes?.data?.session || null;
+        await runVerification(session);
       } catch (err) {
         console.error("Auth check failed:", err);
         if (active && !isLoginPage) {
+          setAdminUser(null);
           router.replace("/admin/login");
         }
       } finally {
@@ -87,9 +100,10 @@ export default function AdminLayout({ children }) {
 
     initAuth();
 
+    // Defer async profile queries outside onAuthStateChange callback so Supabase Web Lock never deadlocks
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
 
       if (event === "SIGNED_OUT" || !session) {
@@ -101,15 +115,20 @@ export default function AdminLayout({ children }) {
       }
 
       if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
-        const isAdmin = await verifyAdminSession(session);
-        if (!isAdmin && !isLoginPage) {
-          router.replace("/admin/login");
-        }
+        if (reverifyTimer) clearTimeout(reverifyTimer);
+        reverifyTimer = setTimeout(() => {
+          if (active) {
+            runVerification(session).finally(() => {
+              if (active) setIsCheckingAuth(false);
+            });
+          }
+        }, 0);
       }
     });
 
     return () => {
       active = false;
+      if (reverifyTimer) clearTimeout(reverifyTimer);
       subscription.unsubscribe();
     };
   }, [isLoginPage, router, verifyAdminSession]);
