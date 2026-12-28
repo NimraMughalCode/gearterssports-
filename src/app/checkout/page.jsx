@@ -332,6 +332,7 @@ function CheckoutContent() {
               ) : (
                 <EmailOtpAuthCard
                   compact
+                  redirectPath="/checkout"
                   title="Verify Email to Continue"
                   subtitle="We'll email a 6-digit code and automatically set up your Gearters account so you can track this order."
                   onVerified={(sess) => {

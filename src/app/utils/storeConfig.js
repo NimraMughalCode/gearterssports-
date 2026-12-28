@@ -6,6 +6,9 @@
  * between B2B OEM Showcase (gearterssports.com) and Ready-to-Buy Shop (app.gearterssports.com).
  */
 
+export const USE_SHOP_SUBDOMAIN =
+  process.env.NEXT_PUBLIC_USE_SHOP_SUBDOMAIN === "true";
+
 export const SHOP_DOMAIN = (
   process.env.NEXT_PUBLIC_SHOP_DOMAIN || "app.gearterssports.com"
 )
@@ -13,7 +16,7 @@ export const SHOP_DOMAIN = (
   .toLowerCase();
 
 export const SHOWCASE_DOMAIN = (
-  process.env.NEXT_PUBLIC_SHOWCASE_DOMAIN || "gearterssports.com"
+  process.env.NEXT_PUBLIC_SHOWCASE_DOMAIN || "www.gearterssports.com"
 )
   .trim()
   .toLowerCase();
@@ -25,6 +28,12 @@ export const SHOP_URL = (
 export const SHOWCASE_URL = (
   process.env.NEXT_PUBLIC_SHOWCASE_URL || `https://${SHOWCASE_DOMAIN}`
 ).replace(/\/+$/, "");
+
+export function getPublicAccountUrl() {
+  return USE_SHOP_SUBDOMAIN
+    ? `${SHOP_URL}/account`
+    : `${SHOWCASE_URL}/account`;
+}
 
 export const LOCAL_SHOP_PORTS = (
   process.env.NEXT_PUBLIC_LOCAL_SHOP_PORTS || "30001,3001"
@@ -71,16 +80,21 @@ export function isShopHost(host) {
 }
 
 /**
- * Resolves the target URL for the "Shop Now" button depending on whether
- * we are currently on localhost (routes straight to /shop) or production
- * (routes to the app.gearterssports.com subdomain).
+ * Resolves the target URL for the "Shop Now" button.
+ * While NEXT_PUBLIC_USE_SHOP_SUBDOMAIN is false (default), routes cleanly to /shop
+ * on both localhost and production. When enabled later, routes to app.gearterssports.com.
  */
 export function getShopHref(currentHost = "", path = "/") {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
   const normalized = String(currentHost || "").trim().toLowerCase();
   const [hostname] = normalized.split(":");
 
-  if (!normalized || hostname === "localhost" || hostname === "127.0.0.1") {
+  if (
+    !USE_SHOP_SUBDOMAIN ||
+    !normalized ||
+    hostname === "localhost" ||
+    hostname === "127.0.0.1"
+  ) {
     return cleanPath === "/" ? "/shop" : cleanPath;
   }
 
@@ -95,7 +109,12 @@ export function getShowcaseHref(currentHost = "", path = "/") {
   const normalized = String(currentHost || "").trim().toLowerCase();
   const [hostname, port] = normalized.split(":");
 
-  if (!normalized || hostname === "localhost" || hostname === "127.0.0.1") {
+  if (
+    !USE_SHOP_SUBDOMAIN ||
+    !normalized ||
+    hostname === "localhost" ||
+    hostname === "127.0.0.1"
+  ) {
     if (port && LOCAL_SHOP_PORTS.includes(port)) {
       return `http://${hostname}:3000${cleanPath}`;
     }

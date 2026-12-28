@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { getPublicAccountUrl } from "@/app/utils/storeConfig";
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
@@ -70,7 +71,7 @@ export async function POST(req) {
           shippingSummary,
           "",
           "You can track your order status anytime in your Gearters Account Dashboard:",
-          "https://app.gearterssports.com/account",
+          getPublicAccountUrl(),
           "",
           "Need assistance? Reply to this email or message us on WhatsApp: +92 327 9988069",
         ].join("\n"),

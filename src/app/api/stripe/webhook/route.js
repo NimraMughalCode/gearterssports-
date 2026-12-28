@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
+import { getPublicAccountUrl } from "@/app/utils/storeConfig";
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
@@ -35,7 +36,7 @@ async function sendPaidConfirmationEmails(order) {
         `Total Paid: $${Number(order.total_amount || 0).toFixed(2)} USD`,
         "",
         "Track your order & courier updates anytime:",
-        "https://app.gearterssports.com/account",
+        getPublicAccountUrl(),
       ].join("\n"),
     }),
     resend.emails.send({

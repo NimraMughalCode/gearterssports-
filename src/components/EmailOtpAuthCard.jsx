@@ -16,6 +16,7 @@ export default function EmailOtpAuthCard({
   subtitle = "Enter your email address and we'll send a one-time 6-digit code. New shoppers get an account automatically.",
   compact = false,
   initialEmail = "",
+  redirectPath = "/account",
 }) {
   const [step, setStep] = useState("email"); // "email" | "otp"
   const [email, setEmail] = useState(initialEmail);
@@ -44,10 +45,18 @@ export default function EmailOtpAuthCard({
 
     setLoading(true);
     try {
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
+      const cleanRedirect = redirectPath.startsWith("/")
+        ? redirectPath
+        : `/${redirectPath}`;
+      const emailRedirectTo = origin ? `${origin}${cleanRedirect}` : undefined;
+
       const { error } = await supabase.auth.signInWithOtp({
         email: cleanEmail,
         options: {
           shouldCreateUser: true,
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
         },
       });
 
