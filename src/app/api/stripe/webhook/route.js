@@ -1,61 +1,6 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { Resend } from "resend";
-import { getPublicAccountUrl } from "@/app/utils/storeConfig";
-
-const resend = process.env.RESEND_API_KEY
-  ? new Resend(process.env.RESEND_API_KEY)
-  : null;
-
-async function sendPaidConfirmationEmails(order) {
-  if (!resend || !order?.order_number || !order?.customer_email) return;
-
-  const items = Array.isArray(order.order_items) ? order.order_items : [];
-  const linesText = items
-    .map(
-      (it) =>
-        `- ${it.product_name} (${it.selected_size || "Standard"}) × ${it.quantity} — $${Number(
-          it.line_total || 0
-        ).toFixed(2)}`
-    )
-    .join("\n");
-
-  await Promise.allSettled([
-    resend.emails.send({
-      from: "Gearters Sports <info@gearterssports.com>",
-      to: order.customer_email,
-      subject: `Payment Received — Order ${order.order_number} Confirmed`,
-      text: [
-        `Hi ${order.customer_name || "Athlete"},`,
-        "",
-        `Your Stripe payment for order ${order.order_number} has been confirmed!`,
-        "",
-        "Items:",
-        linesText || "(View items in your account dashboard)",
-        "",
-        `Total Paid: $${Number(order.total_amount || 0).toFixed(2)} USD`,
-        "",
-        "Track your order & courier updates anytime:",
-        getPublicAccountUrl(),
-      ].join("\n"),
-    }),
-    resend.emails.send({
-      from: "Gearters Shop <info@gearterssports.com>",
-      to: "sportsgearters@gmail.com",
-      subject: `Paid Order Confirmed: ${order.order_number} ($${Number(
-        order.total_amount || 0
-      ).toFixed(2)})`,
-      text: [
-        `Stripe payment confirmed for ${order.order_number}`,
-        `Customer: ${order.customer_name} (${order.customer_email})`,
-        `Phone: ${order.customer_phone}`,
-        `Address: ${order.shipping_address}, ${order.shipping_city}, ${order.shipping_country}`,
-        "",
-        linesText,
-      ].join("\n"),
-    }),
-  ]);
-}
+import { sendOrderConfirmationEmails } from "@/app/utils/orderEmails";
 
 export async function POST(req) {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
@@ -119,7 +64,11 @@ export async function POST(req) {
             .maybeSingle();
 
           if (updatedOrder) {
-            await sendPaidConfirmationEmails(updatedOrder);
+            await sendOrderConfirmationEmails(
+              updatedOrder,
+              null,
+              session.metadata?.store_origin || ""
+            );
           }
         }
       }

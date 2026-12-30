@@ -10,9 +10,11 @@ import {
 
 const StoreModeContext = createContext({
   isShopMode: false,
+  isShopHostMode: false,
   isShopRoute: false,
   host: "",
-  shopHref: "/",
+  shopHref: "/shop",
+  shopHomePath: "/shop",
   showcaseHref: "/",
   isHydrated: false,
 });
@@ -41,16 +43,19 @@ export function StoreModeProvider({ children }) {
     pathname === "/login";
 
   const value = useMemo(() => {
-    const hostIsShop = isShopHost(host);
-    const isShopMode = hostIsShop || isShopRoute || hasShopQuery;
-    const shopHref = hostIsShop ? "/" : getShopHref(host, "/");
+    const isShopHostMode = isShopHost(host);
+    const isShopMode = isShopHostMode || isShopRoute || hasShopQuery;
+    const shopHomePath = isShopHostMode ? "/" : "/shop";
+    const shopHref = isShopHostMode ? "/" : getShopHref(host, "/");
     const showcaseHref = getShowcaseHref(host, "/");
 
     return {
       isShopMode,
+      isShopHostMode,
       isShopRoute,
       host,
       shopHref,
+      shopHomePath,
       showcaseHref,
       isHydrated,
     };

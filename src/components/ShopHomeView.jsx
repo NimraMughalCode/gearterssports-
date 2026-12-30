@@ -21,7 +21,7 @@ import ProductCard from "@/components/ProductCard";
 
 export default function ShopHomeView() {
   const dispatch = useDispatch();
-  const { showcaseHref } = useStoreMode();
+  const { shopHomePath } = useStoreMode();
 
   const { categories = [], fetched: categoriesFetched } = useSelector(
     (state) => state.categories || {}
@@ -130,24 +130,6 @@ export default function ShopHomeView() {
                 >
                   View Bag ({cartCount})
                 </button>
-
-                {showcaseHref.startsWith("/") ? (
-                  <Link
-                    href={showcaseHref}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B5E4C] hover:text-[#C67D00] transition px-2"
-                  >
-                    Custom Bulk / OEM Manufacturing
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                ) : (
-                  <a
-                    href={showcaseHref}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B5E4C] hover:text-[#C67D00] transition px-2"
-                  >
-                    Custom Bulk / OEM Manufacturing
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </a>
-                )}
               </div>
             </div>
 
@@ -292,10 +274,10 @@ export default function ShopHomeView() {
                 </button>
               ) : (
                 <Link
-                  href="/products"
+                  href={shopHomePath}
                   className="px-6 py-2.5 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold uppercase tracking-wider"
                 >
-                  Browse Full Catalog
+                  Refresh Shop
                 </Link>
               )}
             </div>

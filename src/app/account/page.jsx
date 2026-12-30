@@ -14,6 +14,7 @@ import {
   updateCustomerProfile,
 } from "@/app/utils/shopOrdersAPI";
 import { formatPrice } from "@/app/utils/storeConfig";
+import { useStoreMode } from "@/context/StoreModeContext";
 import {
   CheckCircle2,
   LogOut,
@@ -43,8 +44,21 @@ export default function AccountPage() {
 function AccountDashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { shopHomePath } = useStoreMode();
   const successOrderNumber = searchParams.get("order");
   const isOrderSuccess = searchParams.get("success") === "1";
+  const urlEmail = searchParams.get("email") || "";
+
+  const loginRedirectUrl = (() => {
+    const accountTarget = successOrderNumber
+      ? `/account?order=${encodeURIComponent(successOrderNumber)}${
+          isOrderSuccess ? "&success=1" : ""
+        }`
+      : "/account";
+    const qs = new URLSearchParams({ redirect: accountTarget });
+    if (urlEmail) qs.set("email", urlEmail);
+    return `/login?${qs.toString()}`;
+  })();
 
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -112,7 +126,7 @@ function AccountDashboard() {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!active) return;
       if (!session?.user) {
-        router.replace("/login?redirect=/account");
+        router.replace(loginRedirectUrl);
         return;
       }
 
@@ -121,7 +135,7 @@ function AccountDashboard() {
       if (!active) return;
       if (userErr || !userData?.user) {
         await supabase.auth.signOut();
-        router.replace("/login?redirect=/account");
+        router.replace(loginRedirectUrl);
         return;
       }
 
@@ -134,7 +148,7 @@ function AccountDashboard() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === "SIGNED_OUT" || !session?.user) {
-        router.replace("/login?redirect=/account");
+        router.replace(loginRedirectUrl);
       }
     });
 
@@ -142,7 +156,7 @@ function AccountDashboard() {
       active = false;
       subscription.unsubscribe();
     };
-  }, [router]);
+  }, [router, loginRedirectUrl]);
 
   const stats = useMemo(() => {
     const totalOrders = orders.length;
@@ -183,7 +197,7 @@ function AccountDashboard() {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     toast.success("Signed out");
-    router.replace("/shop");
+    router.replace(shopHomePath);
   };
 
   if (loading && !user) {
@@ -214,7 +228,7 @@ function AccountDashboard() {
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/shop"
+              href={shopHomePath}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-wider transition"
             >
               <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
@@ -330,7 +344,7 @@ function AccountDashboard() {
                   Browse our ready-to-buy combat gear catalog to place your first order.
                 </p>
                 <Link
-                  href="/shop"
+                  href={shopHomePath}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold uppercase tracking-wider"
                 >
                   Browse Shop

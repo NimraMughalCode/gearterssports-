@@ -26,7 +26,7 @@ export default function Header() {
   );
   const { fetched: productsFetched } = useSelector((state) => state.products || {});
   const cartCount = useSelector(selectCartCount);
-  const { isShopMode, shopHref, showcaseHref } = useStoreMode();
+  const { isShopMode, shopHomePath } = useStoreMode();
 
   const [scrolled, setScrolled] = useState(false);
   const [menuOpenPath, setMenuOpenPath] = useState(null);
@@ -157,103 +157,110 @@ export default function Header() {
       py-2 px-4 sm:px-6`}
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between h-full">
-        {/* Logo */}
+        {/* Logo: stays on Shop home when inside Shop, or Main home when on Main site */}
         <div className="flex items-center space-x-2">
-          <Link href="/" onMouseEnter={closeProductsFlyout}>
+          <Link href={isShopMode ? shopHomePath : "/"} onMouseEnter={closeProductsFlyout}>
             <Image src="/newlogo.png" alt="Gearters Logo" width={70} height={70} />
           </Link>
         </div>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center space-x-8 font-medium text-sm">
-          <Link
-            href="/"
-            onMouseEnter={closeProductsFlyout}
-            className={`${pathname === "/" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
-          >
-            Home
-          </Link>
-
-          {/* Products link with hover bridge & Mega-Menu Flyout trigger */}
-          <div
-            onMouseEnter={openProductsFlyout}
-            onMouseLeave={scheduleCloseProductsFlyout}
-            className="relative flex items-center py-6 -my-6"
-          >
+        {isShopMode ? (
+          <nav className="hidden md:flex items-center space-x-8 font-medium text-sm">
             <Link
-              href="/products"
-              onFocus={openProductsFlyout}
-              onClick={closeProductsFlyout}
-              aria-expanded={productsOpen}
-              aria-haspopup="true"
-              className={`inline-flex items-center gap-1 transition ${isProductsRoute || productsOpen
-                ? "text-[#FCA600] font-semibold"
-                : "hover:text-[#FCA600]"
-                }`}
+              href={shopHomePath}
+              className={`${
+                pathname === shopHomePath || (pathname?.startsWith("/products") && isShopMode)
+                  ? "text-[#FCA600] font-semibold"
+                  : "hover:text-[#FCA600]"
+              } transition`}
             >
-              <span>Products</span>
-              <ChevronDown
-                size={14}
-                className={`transition-transform duration-300 ${productsOpen ? "rotate-180" : "rotate-0"
-                  }`}
-              />
+              Shop
             </Link>
-          </div>
+            <Link
+              href={customerEmail ? "/account" : "/login"}
+              className={`${
+                pathname?.startsWith("/account") || pathname === "/login"
+                  ? "text-[#FCA600] font-semibold"
+                  : "hover:text-[#FCA600]"
+              } transition`}
+            >
+              My Orders
+            </Link>
+          </nav>
+        ) : (
+          <nav className="hidden md:flex items-center space-x-8 font-medium text-sm">
+            <Link
+              href="/"
+              onMouseEnter={closeProductsFlyout}
+              className={`${pathname === "/" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
+            >
+              Home
+            </Link>
 
-          <Link
-            href="/blogs"
-            onMouseEnter={closeProductsFlyout}
-            className={`${pathname?.startsWith("/blogs") ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
-          >
-            Blog
-          </Link>
-          <Link
-            href="/about"
-            onMouseEnter={closeProductsFlyout}
-            className={`${pathname === "/about" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
-          >
-            About Us
-          </Link>
-          <Link
-            href="/faq"
-            onMouseEnter={closeProductsFlyout}
-            className={`${pathname === "/faq" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
-          >
-            FAQ
-          </Link>
-          <Link
-            href="/contact"
-            onMouseEnter={closeProductsFlyout}
-            className={`${pathname === "/contact" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
-          >
-            Contact
-          </Link>
-        </nav>
+            {/* Products link with hover bridge & Mega-Menu Flyout trigger */}
+            <div
+              onMouseEnter={openProductsFlyout}
+              onMouseLeave={scheduleCloseProductsFlyout}
+              className="relative flex items-center py-6 -my-6"
+            >
+              <Link
+                href="/products"
+                onFocus={openProductsFlyout}
+                onClick={closeProductsFlyout}
+                aria-expanded={productsOpen}
+                aria-haspopup="true"
+                className={`inline-flex items-center gap-1 transition ${isProductsRoute || productsOpen
+                  ? "text-[#FCA600] font-semibold"
+                  : "hover:text-[#FCA600]"
+                  }`}
+              >
+                <span>Products</span>
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform duration-300 ${productsOpen ? "rotate-180" : "rotate-0"
+                    }`}
+                />
+              </Link>
+            </div>
 
-        {/* Actions (Desktop: Shop Now / Account / Cart Bag + Social Icons) */}
+            <Link
+              href="/blogs"
+              onMouseEnter={closeProductsFlyout}
+              className={`${pathname?.startsWith("/blogs") ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
+            >
+              Blog
+            </Link>
+            <Link
+              href="/about"
+              onMouseEnter={closeProductsFlyout}
+              className={`${pathname === "/about" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
+            >
+              About Us
+            </Link>
+            <Link
+              href="/faq"
+              onMouseEnter={closeProductsFlyout}
+              className={`${pathname === "/faq" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
+            >
+              FAQ
+            </Link>
+            <Link
+              href="/contact"
+              onMouseEnter={closeProductsFlyout}
+              className={`${pathname === "/contact" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} transition`}
+            >
+              Contact
+            </Link>
+          </nav>
+        )}
+
+        {/* Actions (Desktop: Bag & Account ONLY inside Shop; Main Website stays isolated) */}
         <div className="hidden md:flex items-center space-x-3" onMouseEnter={closeProductsFlyout}>
           {/* <ThemeToggle /> */}
 
-          {isShopMode ? (
+          {isShopMode && (
             <>
-              {showcaseHref.startsWith("/") ? (
-                <Link
-                  href={showcaseHref}
-                  className="text-xs font-semibold text-[#5E5241] hover:text-[#C67D00] transition px-3 py-1.5 rounded-full border border-[#E6D9C2] bg-white/80"
-                  title="Switch to Custom Manufacturing B2B Site"
-                >
-                  Custom OEM
-                </Link>
-              ) : (
-                <a
-                  href={showcaseHref}
-                  className="text-xs font-semibold text-[#5E5241] hover:text-[#C67D00] transition px-3 py-1.5 rounded-full border border-[#E6D9C2] bg-white/80"
-                  title="Switch to Custom Manufacturing B2B Site"
-                >
-                  Custom OEM
-                </a>
-              )}
-
               <Link
                 href={customerEmail ? "/account" : "/login"}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B] hover:text-[#C67D00] transition px-3 py-1.5 rounded-full border border-[#E6D9C2] bg-white/90"
@@ -278,34 +285,6 @@ export default function Header() {
                 )}
               </button>
             </>
-          ) : (
-            <>
-              <Link
-                href={customerEmail ? "/account" : "/login"}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5E5241] hover:text-[#C67D00] transition px-3 py-1.5 rounded-full border border-[#E6D9C2] bg-white/80"
-              >
-                <User className="w-3.5 h-3.5 text-[#C67D00]" />
-                <span>{customerEmail ? "Account" : "Sign In"}</span>
-              </Link>
-
-              {shopHref.startsWith("/") ? (
-                <Link
-                  href={shopHref}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-wider transition shadow-md"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
-                  <span>Shop Now</span>
-                </Link>
-              ) : (
-                <a
-                  href={shopHref}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-wider transition shadow-md"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
-                  <span>Shop Now</span>
-                </a>
-              )}
-            </>
           )}
 
           <Link href="https://www.facebook.com/share/16oHMtQQQS/?mibextid=wwXIfr" target="_blank">
@@ -317,46 +296,32 @@ export default function Header() {
           </Link>
         </div>
 
-        {/* Mobile Actions: Account + Cart/Shop + Menu Hamburger */}
+        {/* Mobile Actions: Shop Account & Bag ONLY inside Shop; Main Website stays isolated */}
         <div className="md:hidden flex items-center space-x-2">
           {/* <ThemeToggle /> */}
-          <Link
-            href={customerEmail ? "/account" : "/login"}
-            className="p-2 rounded-full border border-[#E6D9C2] bg-white text-[#18181B]"
-            aria-label={customerEmail ? "My Account" : "Sign In"}
-          >
-            <User className="w-4 h-4 text-[#C67D00]" />
-          </Link>
-          {isShopMode ? (
-            <button
-              type="button"
-              onClick={() => dispatch(openCart())}
-              className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold"
-              aria-label="Open shopping cart"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              {cartCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#FCA600] text-black text-[10px] font-extrabold leading-none">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-          ) : shopHref.startsWith("/") ? (
-            <Link
-              href={shopHref}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#18181B] text-white keep-white text-[11px] font-bold uppercase tracking-wide"
-            >
-              <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
-              <span>Shop</span>
-            </Link>
-          ) : (
-            <a
-              href={shopHref}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#18181B] text-white keep-white text-[11px] font-bold uppercase tracking-wide"
-            >
-              <ShoppingBag className="w-3.5 h-3.5 text-[#FCA600]" />
-              <span>Shop</span>
-            </a>
+          {isShopMode && (
+            <>
+              <Link
+                href={customerEmail ? "/account" : "/login"}
+                className="p-2 rounded-full border border-[#E6D9C2] bg-white text-[#18181B]"
+                aria-label={customerEmail ? "My Account" : "Sign In"}
+              >
+                <User className="w-4 h-4 text-[#C67D00]" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => dispatch(openCart())}
+                className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold"
+                aria-label="Open shopping cart"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                {cartCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#FCA600] text-black text-[10px] font-extrabold leading-none">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+            </>
           )}
           <button
             onClick={toggleMobileMenu}
@@ -368,9 +333,9 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Desktop Products Hover Flyout Mega-Menu */}
+      {/* Desktop Products Hover Flyout Mega-Menu (Main website only) */}
       {
-        productsOpen && (
+        !isShopMode && productsOpen && (
           <div className="hidden md:block">
             <ProductsFlyout
               onClose={closeProductsFlyout}
@@ -387,115 +352,126 @@ export default function Header() {
         flex flex-col items-center space-y-5 py-8 px-6 transition-all duration-300 shadow-xl
         ${menuOpen ? "block animate-fade-in-down" : "hidden"}`}
       >
-        <Link
-          href="/"
-          onClick={closeMobileMenu}
-          className={`${pathname === "/" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
-        >
-          Home
-        </Link>
-
-        {/* Mobile Products + Expandable Categories */}
-        <div className="w-full max-w-sm flex flex-col items-center">
-          <div className="flex items-center justify-center gap-2">
+        {isShopMode ? (
+          <>
             <Link
-              href="/products"
+              href={shopHomePath}
               onClick={closeMobileMenu}
-              className={`${isProductsRoute ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
+              className="text-base font-semibold text-[#18181B] hover:text-[#C67D00]"
             >
-              Products
+              Shop Ready Gear
             </Link>
-            {categories.length > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setMobileProductsOpenPath((prev) => (prev === pathname ? null : pathname))
-                }
-                aria-label="Toggle product categories"
-                className="p-1.5 rounded-full border border-[#FCA600]/30 text-[#C67D00] dark:text-[#FCA600]"
-              >
-                <ChevronDown
-                  size={15}
-                  className={`transition-transform duration-300 ${mobileProductsOpen ? "rotate-180" : "rotate-0"
-                    }`}
-                />
-              </button>
-            )}
-          </div>
+            <Link
+              href={customerEmail ? "/account" : "/login"}
+              onClick={closeMobileMenu}
+              className="text-base font-semibold text-[#18181B] hover:text-[#C67D00]"
+            >
+              {customerEmail ? "My Account & Orders" : "Sign In via Email"}
+            </Link>
+            <Link
+              href="/checkout"
+              onClick={closeMobileMenu}
+              className="text-base font-semibold text-[#18181B] hover:text-[#C67D00]"
+            >
+              Checkout
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link
+              href="/"
+              onClick={closeMobileMenu}
+              className={`${pathname === "/" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
+            >
+              Home
+            </Link>
 
-          {mobileProductsOpen && categories.length > 0 && (
-            <div className="w-full mt-3 space-y-2 p-3 rounded-2xl bg-white/80 dark:bg-white/5 border border-[#C67D00]/20">
-              {categories.map((cat) => (
+            {/* Mobile Products + Expandable Categories */}
+            <div className="w-full max-w-sm flex flex-col items-center">
+              <div className="flex items-center justify-center gap-2">
                 <Link
-                  key={cat.id}
-                  href={`/categoryproducts?category=${encodeURIComponent(cat.title)}`}
+                  href="/products"
                   onClick={closeMobileMenu}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FAF7F2] dark:bg-[#141822] border border-[#C67D00]/15 text-xs font-semibold text-[#18181B] dark:text-white hover:border-[#FCA600]"
+                  className={`${isProductsRoute ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
                 >
-                  <span>{cat.title}</span>
-                  <ArrowRight size={13} className="text-[#FCA600]" />
+                  Products
                 </Link>
-              ))}
-              <Link
-                href="/products"
-                onClick={closeMobileMenu}
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FCA600] text-black text-xs font-bold"
-              >
-                <span>Browse All Products</span>
-                <ArrowRight size={13} />
-              </Link>
+                {categories.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMobileProductsOpenPath((prev) => (prev === pathname ? null : pathname))
+                    }
+                    aria-label="Toggle product categories"
+                    className="p-1.5 rounded-full border border-[#FCA600]/30 text-[#C67D00] dark:text-[#FCA600]"
+                  >
+                    <ChevronDown
+                      size={15}
+                      className={`transition-transform duration-300 ${mobileProductsOpen ? "rotate-180" : "rotate-0"
+                        }`}
+                    />
+                  </button>
+                )}
+              </div>
+
+              {mobileProductsOpen && categories.length > 0 && (
+                <div className="w-full mt-3 space-y-2 p-3 rounded-2xl bg-white/80 dark:bg-white/5 border border-[#C67D00]/20">
+                  {categories.map((cat) => (
+                    <Link
+                      key={cat.id}
+                      href={`/categoryproducts?category=${encodeURIComponent(cat.title)}`}
+                      onClick={closeMobileMenu}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FAF7F2] dark:bg-[#141822] border border-[#C67D00]/15 text-xs font-semibold text-[#18181B] dark:text-white hover:border-[#FCA600]"
+                    >
+                      <span>{cat.title}</span>
+                      <ArrowRight size={13} className="text-[#FCA600]" />
+                    </Link>
+                  ))}
+                  <Link
+                    href="/products"
+                    onClick={closeMobileMenu}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FCA600] text-black text-xs font-bold"
+                  >
+                    <span>Browse All Products</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
-        <Link
-          href="/blogs"
-          onClick={closeMobileMenu}
-          className={`${pathname?.startsWith("/blogs") ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
-        >
-          Blog
-        </Link>
+            <Link
+              href="/blogs"
+              onClick={closeMobileMenu}
+              className={`${pathname?.startsWith("/blogs") ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
+            >
+              Blog
+            </Link>
 
-        <Link
-          href="/about"
-          onClick={closeMobileMenu}
-          className={`${pathname === "/about" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
-        >
-          About Us
-        </Link>
+            <Link
+              href="/about"
+              onClick={closeMobileMenu}
+              className={`${pathname === "/about" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
+            >
+              About Us
+            </Link>
 
-        <Link
-          href="/faq"
-          onClick={closeMobileMenu}
-          className={`${pathname === "/faq" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
-        >
-          FAQ
-        </Link>
+            <Link
+              href="/faq"
+              onClick={closeMobileMenu}
+              className={`${pathname === "/faq" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
+            >
+              FAQ
+            </Link>
 
-        <Link
-          href="/contact"
-          onClick={closeMobileMenu}
-          className={`${pathname === "/contact" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
-        >
-          Contact
-        </Link>
-
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <Link
-            href={customerEmail ? "/account" : "/login"}
-            onClick={closeMobileMenu}
-            className="px-4 py-2 rounded-full border border-[#C67D00]/40 bg-white text-xs font-bold text-[#18181B]"
-          >
-            {customerEmail ? "My Account & Orders" : "Sign In via Email"}
-          </Link>
-          <Link
-            href="/shop"
-            onClick={closeMobileMenu}
-            className="px-4 py-2 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold"
-          >
-            Shop Ready Gear
-          </Link>
-        </div>
+            <Link
+              href="/contact"
+              onClick={closeMobileMenu}
+              className={`${pathname === "/contact" ? "text-[#FCA600] font-semibold" : "hover:text-[#FCA600]"} text-base`}
+            >
+              Contact
+            </Link>
+          </>
+        )}
 
         {/* Social Icons */}
         <div className="flex items-center space-x-6 pt-2">

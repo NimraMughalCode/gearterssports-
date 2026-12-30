@@ -25,7 +25,7 @@ const LENS_FRACTION = 1 / ZOOM_SCALE; // ~38.46% width & height of main box
 
 export default function ProductViewClient({ product }) {
   const dispatch = useDispatch();
-  const { isShopMode } = useStoreMode();
+  const { isShopMode, shopHomePath } = useStoreMode();
   const shopReady = isShopMode && isProductShopReady(product);
 
   const sizeOptions = useMemo(() => {
@@ -106,16 +106,24 @@ export default function ProductViewClient({ product }) {
         aria-label="Breadcrumb"
         className="max-w-6xl mx-auto mb-6 flex items-center gap-2 text-xs md:text-sm text-[#78716C] dark:text-gray-400"
       >
-        <Link href="/" className="hover:text-[#C67D00] dark:hover:text-[#FCA600] transition">
-          Home
-        </Link>
-        <span>/</span>
-        <Link
-          href="/products"
-          className="hover:text-[#C67D00] dark:hover:text-[#FCA600] transition"
-        >
-          Products
-        </Link>
+        {isShopMode ? (
+          <Link href={shopHomePath} className="hover:text-[#C67D00] dark:hover:text-[#FCA600] transition">
+            Shop
+          </Link>
+        ) : (
+          <>
+            <Link href="/" className="hover:text-[#C67D00] dark:hover:text-[#FCA600] transition">
+              Home
+            </Link>
+            <span>/</span>
+            <Link
+              href="/products"
+              className="hover:text-[#C67D00] dark:hover:text-[#FCA600] transition"
+            >
+              Products
+            </Link>
+          </>
+        )}
         {product.subcategory && (
           <>
             <span>/</span>

@@ -10,19 +10,15 @@ import {
   selectCartSubtotal,
 } from "@/ReduxToolkit/CartSlice";
 import { formatPrice } from "@/app/utils/storeConfig";
+import { useStoreMode } from "@/context/StoreModeContext";
 import { supabase } from "@/app/utils/supabaseClient";
-import {
-  createCustomerOrder,
-  generateOrderNumber,
-  getCustomerProfile,
-} from "@/app/utils/shopOrdersAPI";
-import EmailOtpAuthCard from "@/components/EmailOtpAuthCard";
+import { getCustomerProfile } from "@/app/utils/shopOrdersAPI";
 import {
   AlertCircle,
   ArrowLeft,
-  CheckCircle2,
   CreditCard,
   Lock,
+  Mail,
   MapPin,
   Package,
   ShieldCheck,
@@ -50,13 +46,12 @@ function CheckoutContent() {
   const isCancelled = searchParams.get("cancelled") === "1";
 
   const dispatch = useDispatch();
+  const { shopHomePath } = useStoreMode();
   const items = useSelector(selectCartItems);
   const subtotal = useSelector(selectCartSubtotal);
 
-  const [sessionUser, setSessionUser] = useState(null);
-  const [authReady, setAuthReady] = useState(false);
-
   const [shipping, setShipping] = useState({
+    email: "",
     fullName: "",
     phone: "",
     address: "",
@@ -73,16 +68,27 @@ function CheckoutContent() {
     dispatch(hydrateCart());
   }, [dispatch]);
 
-  // Separate effect avoids Supabase auth-lock deadlocks inside onAuthStateChange
+  // If the buyer is already signed in, pre-fill their email & saved shipping address silently
   useEffect(() => {
-    if (!sessionUser?.id) return;
     let active = true;
-    getCustomerProfile(sessionUser.id)
-      .then((profile) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!active || !session?.user) return;
+      const { data: userData } = await supabase.auth.getUser();
+      const verifiedUser = userData?.user;
+      if (!active || !verifiedUser) return;
+
+      setShipping((prev) => ({
+        ...prev,
+        email: prev.email || verifiedUser.email || "",
+      }));
+
+      try {
+        const profile = await getCustomerProfile(verifiedUser.id);
         if (!active || !profile) return;
         const addr = profile.default_address || {};
         setShipping((prev) => ({
           ...prev,
+          email: prev.email || verifiedUser.email || "",
           fullName: prev.fullName || profile.full_name || "",
           phone: prev.phone || profile.phone || "",
           address: prev.address || addr.address || "",
@@ -91,44 +97,13 @@ function CheckoutContent() {
           postalCode: prev.postalCode || addr.postalCode || "",
           country: prev.country || addr.country || "United States",
         }));
-      })
-      .catch((e) => {
+      } catch (e) {
         console.warn("Could not preload profile:", e?.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [sessionUser?.id]);
-
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!active) return;
-      if (session?.user) {
-        const { data: userData, error: userErr } = await supabase.auth.getUser();
-        if (userErr || !userData?.user) {
-          await supabase.auth.signOut();
-          if (active) {
-            setSessionUser(null);
-            setAuthReady(true);
-          }
-          return;
-        }
-        if (active) setSessionUser(userData.user);
       }
-      if (active) setAuthReady(true);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      setSessionUser(session?.user || null);
     });
 
     return () => {
       active = false;
-      subscription.unsubscribe();
     };
   }, []);
 
@@ -138,14 +113,17 @@ function CheckoutContent() {
   const handleStripeCheckout = async (e) => {
     e.preventDefault();
 
-    if (!sessionUser?.id) {
-      toast.error("Please verify your email via OTP first.");
+    const cleanEmail = shipping.email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("Please enter a valid email address.");
       return;
     }
+
     if (!items.length) {
       toast.error("Your bag is empty.");
       return;
     }
+
     if (
       !shipping.fullName.trim() ||
       !shipping.phone.trim() ||
@@ -160,21 +138,17 @@ function CheckoutContent() {
     setPlacingOrder(true);
     const toastId = toast.loading("Connecting securely to Stripe Checkout...");
     const controller = new AbortController();
-    const fetchTimer = setTimeout(() => controller.abort(), 20000);
+    const fetchTimer = setTimeout(() => controller.abort(), 25000);
 
     try {
-      const orderNumber = generateOrderNumber();
-
-      // 1. Create authoritative Stripe Checkout Session
       const sessionRes = await fetch("/api/stripe/create-checkout-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
           items,
-          orderNumber,
-          customerEmail: sessionUser.email,
-          userId: sessionUser.id,
+          customerEmail: cleanEmail,
+          shipping,
         }),
       });
       clearTimeout(fetchTimer);
@@ -183,28 +157,6 @@ function CheckoutContent() {
       if (!sessionRes.ok || !sessionData?.url) {
         throw new Error(sessionData?.error || "Could not start Stripe payment.");
       }
-
-      // 2. Save pending order linked to this Stripe session
-      toast.loading("Saving your order details...", { id: toastId });
-      await Promise.race([
-        createCustomerOrder({
-          userId: sessionUser.id,
-          customerEmail: sessionUser.email,
-          shipping,
-          items,
-          paymentMethod: "stripe",
-          stripeSessionId: sessionData.sessionId,
-          orderNumber,
-          subtotal,
-          shippingFee,
-        }),
-        new Promise((_, reject) =>
-          setTimeout(
-            () => reject(new Error("Saving order timed out. Please refresh and try again.")),
-            15000
-          )
-        ),
-      ]);
 
       toast.loading("Redirecting to Stripe...", { id: toastId });
       window.location.assign(sessionData.url);
@@ -233,7 +185,7 @@ function CheckoutContent() {
         </p>
         <div className="mt-6 flex flex-wrap gap-3 justify-center">
           <Link
-            href="/shop"
+            href={shopHomePath}
             className="px-7 py-3 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-[0.16em] transition"
           >
             Explore Shop
@@ -255,7 +207,7 @@ function CheckoutContent() {
         {/* Top Breadcrumb */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#E8DEC8] mb-8">
           <Link
-            href="/shop"
+            href={shopHomePath}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5E5241] hover:text-[#C67D00] transition"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -264,7 +216,7 @@ function CheckoutContent() {
 
           <div className="flex items-center gap-2 text-xs font-semibold text-[#5E5241]">
             <Lock className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Stripe Encrypted Checkout • Instant Account Verification</span>
+            <span>Fast Guest Checkout &bull; Automatic Account &amp; Order Tracking</span>
           </div>
         </div>
 
@@ -278,260 +230,218 @@ function CheckoutContent() {
         )}
 
         <h1 className="font-editorial text-3xl sm:text-4xl font-bold mb-8">
-          Secure <span className="italic font-semibold text-[#C67D00]">Checkout</span>
+          Fast &amp; Secure{" "}
+          <span className="italic font-semibold text-[#C67D00]">Checkout</span>
         </h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* LEFT COLUMN: OTP + SHIPPING + STRIPE PAY */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* STEP 1: EMAIL OTP VERIFICATION & ACCOUNT */}
-            <section className="rounded-2xl border border-[#E6D9C2] bg-white p-5 sm:p-6 shadow-xs">
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${
-                      sessionUser
-                        ? "bg-emerald-600 text-white keep-white"
-                        : "bg-[#18181B] text-white keep-white"
-                    }`}
-                  >
-                    {sessionUser ? "✓" : "1"}
-                  </span>
-                  <h2 className="font-heading text-base sm:text-lg font-bold">
-                    Email Verification & Customer Account
-                  </h2>
-                </div>
-                {sessionUser && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await supabase.auth.signOut();
-                      setSessionUser(null);
-                    }}
-                    className="text-xs font-semibold text-[#C67D00] hover:underline cursor-pointer"
-                  >
-                    Switch Email
-                  </button>
-                )}
+          {/* LEFT COLUMN: CONTACT & SHIPPING + STRIPE PAY */}
+          <form onSubmit={handleStripeCheckout} className="lg:col-span-7 space-y-6">
+            {/* STEP 1: CONTACT & SHIPPING DETAILS */}
+            <section className="rounded-2xl border border-[#E6D9C2] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold flex items-center justify-center">
+                  1
+                </span>
+                <h2 className="font-heading text-base sm:text-lg font-bold flex items-center gap-2">
+                  <span>Contact &amp; Shipping Details</span>
+                  <MapPin className="w-4 h-4 text-[#C67D00]" />
+                </h2>
               </div>
 
-              {!authReady ? (
-                <p className="text-xs text-[#6B5E4C]">Checking account status...</p>
-              ) : sessionUser ? (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                      Account Verified
-                    </p>
-                    <p className="text-sm font-semibold text-[#18181B] truncate">
-                      {sessionUser.email}
-                    </p>
-                  </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                  Email Address * (For Receipt &amp; Order Tracking)
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[#C67D00] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={shipping.email}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, email: e.target.value })
+                    }
+                    placeholder="you@example.com"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
+                  />
                 </div>
-              ) : (
-                <EmailOtpAuthCard
-                  compact
-                  redirectPath="/checkout"
-                  title="Verify Email to Continue"
-                  subtitle="We'll email a 6-digit code and automatically set up your Gearters account so you can track this order."
-                  onVerified={(sess) => {
-                    if (sess?.user) setSessionUser(sess.user);
-                  }}
+                <p className="text-[11px] text-[#78716C] mt-1">
+                  Your order confirmation &amp; tracking link will be sent here automatically.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={shipping.fullName}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, fullName: e.target.value })
+                    }
+                    placeholder="John Carter"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                    Phone / WhatsApp *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={shipping.phone}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, phone: e.target.value })
+                    }
+                    placeholder="+1 555 019 2834"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                  Street Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={shipping.address}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, address: e.target.value })
+                  }
+                  placeholder="House / Apt, Street, Area"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
                 />
-              )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                    City *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={shipping.city}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, city: e.target.value })
+                    }
+                    placeholder="New York"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                    State / Region
+                  </label>
+                  <input
+                    type="text"
+                    value={shipping.state}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, state: e.target.value })
+                    }
+                    placeholder="NY"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                    Postal Code
+                  </label>
+                  <input
+                    type="text"
+                    value={shipping.postalCode}
+                    onChange={(e) =>
+                      setShipping({ ...shipping, postalCode: e.target.value })
+                    }
+                    placeholder="10001"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                  Country *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={shipping.country}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, country: e.target.value })
+                  }
+                  placeholder="United States"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
+                  Order Notes (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={shipping.notes}
+                  onChange={(e) =>
+                    setShipping({ ...shipping, notes: e.target.value })
+                  }
+                  placeholder="Any delivery or sizing instructions..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
+                />
+              </div>
             </section>
 
-            {/* STEP 2 & 3: SHIPPING & STRIPE PAYMENT */}
-            <form
-              onSubmit={handleStripeCheckout}
-              className={`space-y-6 transition-opacity duration-300 ${
-                sessionUser ? "opacity-100" : "opacity-55 pointer-events-none select-none"
-              }`}
-            >
-              {/* STEP 2: SHIPPING DETAILS */}
-              <section className="rounded-2xl border border-[#E6D9C2] bg-white p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold flex items-center justify-center">
-                    2
-                  </span>
-                  <h2 className="font-heading text-base sm:text-lg font-bold flex items-center gap-2">
-                    <span>Shipping Details</span>
-                    <MapPin className="w-4 h-4 text-[#C67D00]" />
-                  </h2>
+            {/* STEP 2: STRIPE PAYMENT */}
+            <section className="rounded-2xl border border-[#E6D9C2] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold flex items-center justify-center">
+                  2
+                </span>
+                <h2 className="font-heading text-base sm:text-lg font-bold flex items-center gap-2">
+                  <span>Stripe Online Payment</span>
+                  <CreditCard className="w-4 h-4 text-[#C67D00]" />
+                </h2>
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#C67D00]/40 flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#18181B] text-[#FCA600] flex items-center justify-center shrink-0">
+                  <Lock className="w-4 h-4" />
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={shipping.fullName}
-                      onChange={(e) =>
-                        setShipping({ ...shipping, fullName: e.target.value })
-                      }
-                      placeholder="John Carter"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
-                      Phone / WhatsApp *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={shipping.phone}
-                      onChange={(e) =>
-                        setShipping({ ...shipping, phone: e.target.value })
-                      }
-                      placeholder="+1 555 019 2834"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
-                    />
-                  </div>
-                </div>
-
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
-                    Street Address *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={shipping.address}
-                    onChange={(e) =>
-                      setShipping({ ...shipping, address: e.target.value })
-                    }
-                    placeholder="House / Apt, Street, Area"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
-                  />
+                  <p className="text-sm font-bold text-[#18181B]">
+                    Credit / Debit Card, Apple Pay &amp; Google Pay
+                  </p>
+                  <p className="text-xs text-[#6B5E4C] mt-0.5 leading-relaxed">
+                    You will be redirected to Stripe&apos;s encrypted checkout page. Your customer account and order tracking link are created automatically with your email.
+                  </p>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
-                      City *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={shipping.city}
-                      onChange={(e) =>
-                        setShipping({ ...shipping, city: e.target.value })
-                      }
-                      placeholder="New York"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
-                      State / Region
-                    </label>
-                    <input
-                      type="text"
-                      value={shipping.state}
-                      onChange={(e) =>
-                        setShipping({ ...shipping, state: e.target.value })
-                      }
-                      placeholder="NY"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
-                      Postal Code
-                    </label>
-                    <input
-                      type="text"
-                      value={shipping.postalCode}
-                      onChange={(e) =>
-                        setShipping({ ...shipping, postalCode: e.target.value })
-                      }
-                      placeholder="10001"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
-                    Country *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={shipping.country}
-                    onChange={(e) =>
-                      setShipping({ ...shipping, country: e.target.value })
-                    }
-                    placeholder="United States"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#494540] mb-1">
-                    Order Notes (Optional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={shipping.notes}
-                    onChange={(e) =>
-                      setShipping({ ...shipping, notes: e.target.value })
-                    }
-                    placeholder="Any delivery or sizing instructions..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#DDD0BA] text-sm focus:outline-none focus:border-[#C67D00]"
-                  />
-                </div>
-              </section>
-
-              {/* STEP 3: STRIPE PAYMENT */}
-              <section className="rounded-2xl border border-[#E6D9C2] bg-white p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-full bg-[#18181B] text-white keep-white text-xs font-bold flex items-center justify-center">
-                    3
-                  </span>
-                  <h2 className="font-heading text-base sm:text-lg font-bold flex items-center gap-2">
-                    <span>Stripe Online Payment</span>
-                    <CreditCard className="w-4 h-4 text-[#C67D00]" />
-                  </h2>
-                </div>
-
-                <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#C67D00]/40 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#18181B] text-[#FCA600] flex items-center justify-center shrink-0">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-[#18181B]">
-                      Credit / Debit Card, Apple Pay & Google Pay
-                    </p>
-                    <p className="text-xs text-[#6B5E4C] mt-0.5 leading-relaxed">
-                      You will be redirected to Stripe&apos;s encrypted checkout page to complete payment securely. Your order confirms automatically upon payment.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={!sessionUser || placingOrder}
-                  className="w-full py-4 px-6 rounded-full bg-[#18181B] hover:bg-[#C67D00] disabled:opacity-50 text-white keep-white text-xs sm:text-sm font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition shadow-lg cursor-pointer mt-2"
-                >
-                  <Lock className="w-4 h-4 text-[#FCA600]" />
-                  <span>
-                    {placingOrder
-                      ? "Redirecting to Stripe..."
-                      : `Pay with Stripe — ${formatPrice(grandTotal)}`}
-                  </span>
-                </button>
-              </section>
-            </form>
-          </div>
+              <button
+                type="submit"
+                disabled={placingOrder}
+                className="w-full py-4 px-6 rounded-full bg-[#18181B] hover:bg-[#C67D00] disabled:opacity-50 text-white keep-white text-xs sm:text-sm font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition shadow-lg cursor-pointer mt-2"
+              >
+                <Lock className="w-4 h-4 text-[#FCA600]" />
+                <span>
+                  {placingOrder
+                    ? "Redirecting to Stripe..."
+                    : `Pay with Stripe — ${formatPrice(grandTotal)}`}
+                </span>
+              </button>
+            </section>
+          </form>
 
           {/* RIGHT COLUMN: ORDER SUMMARY */}
           <aside className="lg:col-span-5 lg:sticky lg:top-28 rounded-2xl border border-[#E6D9C2] bg-white p-6 shadow-sm space-y-5">
@@ -561,7 +471,7 @@ function CheckoutContent() {
                       {item.name}
                     </p>
                     <p className="text-[11px] text-[#6B5E4C]">
-                      Size: {item.size} • Qty: {item.quantity}
+                      Size: {item.size} &bull; Qty: {item.quantity}
                     </p>
                   </div>
                   <p className="text-xs font-bold text-[#18181B] shrink-0">
@@ -593,11 +503,11 @@ function CheckoutContent() {
             <div className="space-y-2 pt-2 text-xs text-[#6B5E4C]">
               <p className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                Order saved automatically to your Gearters dashboard
+                No signup password required before paying
               </p>
               <p className="flex items-center gap-2">
                 <Truck className="w-4 h-4 text-[#C67D00] shrink-0" />
-                Live order & tracking updates via email and dashboard
+                Track anytime from your confirmation email via OTP
               </p>
             </div>
           </aside>

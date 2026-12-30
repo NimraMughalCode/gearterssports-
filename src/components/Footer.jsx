@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSelector } from "react-redux";
+import { useStoreMode } from "@/context/StoreModeContext";
 import {
   FaPhone,
   FaEnvelope,
@@ -18,8 +19,74 @@ export default function Footer() {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith("/admin");
   const { categories = [] } = useSelector((state) => state.categories || {});
+  const { isShopMode, shopHomePath } = useStoreMode();
 
   if (isAdmin) return null;
+
+  // Minimalist standalone footer for /shop & shop subdomains (no links back to main website)
+  if (isShopMode) {
+    return (
+      <footer className="bg-[#F3ECE1] text-[#494540] px-4 sm:px-6 py-12 border-t border-[#C67D00]/25 font-sans">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+          <Link href={shopHomePath} className="group flex items-center gap-3 w-max">
+            <div className="relative w-11 h-11 rounded-xl bg-white border border-[#C67D00]/30 p-1.5 shadow-xs">
+              <Image
+                src="/newlogo.png"
+                alt="Gearters Sports Store"
+                fill
+                sizes="44px"
+                className="object-contain p-0.5"
+              />
+            </div>
+            <div>
+              <h2 className="font-editorial font-bold text-xl tracking-[0.08em] text-[#18181B] uppercase leading-none">
+                Gearters{" "}
+                <span className="italic font-semibold text-[#C67D00]">
+                  Store
+                </span>
+              </h2>
+              <span className="text-[9px] uppercase tracking-[0.22em] text-[#78716C] font-semibold mt-1 block">
+                Ready-to-Ship Combat Gear
+              </span>
+            </div>
+          </Link>
+
+          <nav className="flex flex-wrap items-center gap-6 text-xs font-bold uppercase tracking-[0.14em] text-[#494540]">
+            <Link href={shopHomePath} className="hover:text-[#C67D00] transition-colors">
+              Shop Gear
+            </Link>
+            <Link href="/account" className="hover:text-[#C67D00] transition-colors">
+              My Orders
+            </Link>
+            <Link href="/checkout" className="hover:text-[#C67D00] transition-colors">
+              Checkout
+            </Link>
+            <a
+              href="https://wa.me/923279988069"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#C67D00] transition-colors"
+            >
+              WhatsApp Support
+            </a>
+            <a
+              href="mailto:Info@gearterssports.com"
+              className="hover:text-[#C67D00] transition-colors"
+            >
+              Info@gearterssports.com
+            </a>
+          </nav>
+        </div>
+
+        <div className="max-w-7xl mx-auto mt-8 pt-6 border-t border-[#C67D00]/20 flex flex-col sm:flex-row justify-between items-center gap-3 text-[10px] font-medium uppercase tracking-[0.18em] text-[#78716C]">
+          <p>
+            &copy; {new Date().getFullYear()} GEARTERS SPORTS STORE. All Rights Reserved.
+          </p>
+          <p>Encrypted Stripe Checkout &bull; Tracked Worldwide Dispatch</p>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="bg-[#F3ECE1] dark:bg-[#0B0D13] text-[#494540] dark:text-gray-300 px-4 sm:px-6 pt-16 sm:pt-20 pb-10 border-t border-[#C67D00]/25 dark:border-[#FCA600]/20 transition-colors duration-500 font-sans">

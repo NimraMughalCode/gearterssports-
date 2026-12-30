@@ -25,11 +25,13 @@ import {
   updateCartQuantity,
 } from "@/ReduxToolkit/CartSlice";
 import { formatPrice } from "@/app/utils/storeConfig";
+import { useStoreMode } from "@/context/StoreModeContext";
 import toast from "react-hot-toast";
 
 export default function CartDrawer() {
   const router = useRouter();
   const dispatch = useDispatch();
+  const { shopHomePath, isShopHostMode } = useStoreMode();
   const isOpen = useSelector(selectCartIsOpen);
   const items = useSelector(selectCartItems);
   const count = useSelector(selectCartCount);
@@ -109,7 +111,7 @@ export default function CartDrawer() {
                 Explore our priced ready-to-buy boxing gloves, headgear, and fight gear.
               </p>
               <Link
-                href="/products"
+                href={shopHomePath}
                 onClick={() => dispatch(closeCart())}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#18181B] text-white keep-white text-xs font-semibold uppercase tracking-[0.15em] hover:bg-[#C67D00] transition"
               >
@@ -117,13 +119,17 @@ export default function CartDrawer() {
               </Link>
             </div>
           ) : (
-            items.map((item) => (
+            items.map((item) => {
+              const itemHref = isShopHostMode
+                ? `/products/${item.slug || item.id}`
+                : `/products/${item.slug || item.id}?shop=1`;
+              return (
               <div
                 key={item.key}
                 className="flex gap-4 p-3.5 rounded-2xl bg-white border border-[#EAE0CE] shadow-xs"
               >
                 <Link
-                  href={`/products/${item.slug || item.id}`}
+                  href={itemHref}
                   onClick={() => dispatch(closeCart())}
                   className="w-20 h-20 rounded-xl bg-white border border-[#EFE6D6] overflow-hidden shrink-0 flex items-center justify-center p-1.5"
                 >
@@ -138,7 +144,7 @@ export default function CartDrawer() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <Link
-                        href={`/products/${item.slug || item.id}`}
+                        href={itemHref}
                         onClick={() => dispatch(closeCart())}
                         className="font-heading text-sm font-bold text-[#18181B] hover:text-[#C67D00] line-clamp-1 transition"
                       >
@@ -219,7 +225,8 @@ export default function CartDrawer() {
                   </div>
                 </div>
               </div>
-            ))
+            );
+            })
           )}
         </div>
 
@@ -254,7 +261,7 @@ export default function CartDrawer() {
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#8C7F6A]">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>No login required until Email OTP checkout</span>
+              <span>Fast guest checkout &bull; Instant order tracking</span>
             </div>
           </div>
         )}

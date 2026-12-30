@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/app/utils/supabaseClient";
 import EmailOtpAuthCard from "@/components/EmailOtpAuthCard";
+import { useStoreMode } from "@/context/StoreModeContext";
 import { ArrowLeft, ShoppingBag, ShieldCheck } from "lucide-react";
 
 export default function LoginPage() {
@@ -25,6 +26,8 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTarget = searchParams.get("redirect") || "/account";
+  const prefillEmail = searchParams.get("email") || "";
+  const { shopHomePath } = useStoreMode();
 
   const [checking, setChecking] = useState(true);
 
@@ -58,7 +61,7 @@ function LoginContent() {
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
           <Link
-            href="/shop"
+            href={shopHomePath}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5E5241] hover:text-[#C67D00] transition"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -71,6 +74,7 @@ function LoginContent() {
         </div>
 
         <EmailOtpAuthCard
+          initialEmail={prefillEmail}
           title="Sign In via Email OTP"
           subtitle="Track your active orders, saved shipping address, and invoices with a secure 6-digit email code — no password needed."
           onVerified={() => {

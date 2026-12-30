@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { clearCart } from "@/ReduxToolkit/CartSlice";
+import { useStoreMode } from "@/context/StoreModeContext";
 import {
   CheckCircle2,
   Package,
@@ -31,6 +32,7 @@ export default function CheckoutSuccessPage() {
 function SuccessContent() {
   const searchParams = useSearchParams();
   const dispatch = useDispatch();
+  const { shopHomePath } = useStoreMode();
 
   const sessionId = searchParams.get("session_id");
   const urlOrderNumber = searchParams.get("order") || "";
@@ -167,22 +169,27 @@ function SuccessContent() {
         )}
 
         <p className="text-sm text-[#6B5E4C] leading-relaxed">
-          Your payment has been received and your gear is queued for fulfillment.
-          You can track live order progress and courier updates in your customer dashboard.
+          Your payment has been received and we&apos;ve emailed your confirmation with a
+          direct <strong>Track Your Order</strong> link. Verify your email with a quick 6-digit
+          code anytime to view live fulfillment &amp; courier tracking.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
           <Link
-            href={`/account?order=${encodeURIComponent(confirmedOrderNo)}&success=1`}
+            href={`/account?order=${encodeURIComponent(confirmedOrderNo)}&success=1${
+              result.customerEmail
+                ? `&email=${encodeURIComponent(result.customerEmail)}`
+                : ""
+            }`}
             className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-[0.15em] transition shadow-md"
           >
             <Package className="w-4 h-4 text-[#FCA600]" />
-            View Order in Dashboard
+            Track Your Order
             <ArrowRight className="w-4 h-4" />
           </Link>
 
           <Link
-            href="/shop"
+            href={shopHomePath}
             className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white border border-[#D8CBB4] hover:border-[#C67D00] text-[#18181B] text-xs font-bold uppercase tracking-[0.14em] transition"
           >
             <ShoppingBag className="w-4 h-4 text-[#C67D00]" />

@@ -11,10 +11,12 @@ import toast from "react-hot-toast";
 
 const ProductCard = ({ product }) => {
   const dispatch = useDispatch();
-  const { isShopMode } = useStoreMode();
+  const { isShopMode, isShopHostMode } = useStoreMode();
 
-  const productHref = `/products/${product.slug || product.id}`;
-  const fullProductUrl = `https://www.gearterssports.com${productHref}`;
+  const baseProductPath = `/products/${product.slug || product.id}`;
+  const productHref =
+    isShopMode && !isShopHostMode ? `${baseProductPath}?shop=1` : baseProductPath;
+  const fullProductUrl = `https://www.gearterssports.com${baseProductPath}`;
 
   const shopReady = isShopMode && isProductShopReady(product);
   const hasCompareAt =

@@ -1,9 +1,8 @@
 /**
  * Centralized Storefront & Subdomain Configuration
  *
- * Change NEXT_PUBLIC_SHOP_DOMAIN / NEXT_PUBLIC_SHOP_URL / NEXT_PUBLIC_LOCAL_SHOP_PORTS
- * in your environment variables (or update the fallback defaults below once) to switch
- * between B2B OEM Showcase (gearterssports.com) and Ready-to-Buy Shop (app.gearterssports.com).
+ * Separate Shop domains (app.gearterssports.com, shop.gearterssports.com)
+ * and /shop route are kept strictly isolated from the main B2B website (www.gearterssports.com).
  */
 
 export const USE_SHOP_SUBDOMAIN =
@@ -14,6 +13,18 @@ export const SHOP_DOMAIN = (
 )
   .trim()
   .toLowerCase();
+
+export const SHOP_DOMAINS = Array.from(
+  new Set(
+    (
+      process.env.NEXT_PUBLIC_SHOP_DOMAINS ||
+      `${SHOP_DOMAIN},shop.gearterssports.com`
+    )
+      .split(",")
+      .map((d) => d.trim().toLowerCase())
+      .filter(Boolean)
+  )
+);
 
 export const SHOWCASE_DOMAIN = (
   process.env.NEXT_PUBLIC_SHOWCASE_DOMAIN || "www.gearterssports.com"
@@ -45,26 +56,27 @@ export const LOCAL_SHOP_PORTS = (
 export const PRIMARY_LOCAL_SHOP_PORT = LOCAL_SHOP_PORTS[0] || "30001";
 
 /**
- * Checks whether a host string (e.g. "app.gearterssports.com" or "localhost:30001")
- * belongs to the Ready-to-Buy Shop mode.
+ * Checks whether a host string (e.g. "app.gearterssports.com",
+ * "shop.gearterssports.com", or "localhost:30001") belongs to the Shop host.
  */
 export function isShopHost(host) {
   if (!host) return false;
   const normalized = String(host).trim().toLowerCase();
   const [hostname, port] = normalized.split(":");
 
-  if (hostname === SHOP_DOMAIN || normalized === SHOP_DOMAIN) {
+  if (SHOP_DOMAINS.includes(hostname) || SHOP_DOMAINS.includes(normalized)) {
     return true;
   }
 
-  // Support local subdomain testing such as app.localhost:3000
-  const shopSubdomainPrefix = SHOP_DOMAIN.split(".")[0];
-  if (
-    shopSubdomainPrefix &&
-    (hostname === `${shopSubdomainPrefix}.localhost` ||
-      hostname.startsWith(`${shopSubdomainPrefix}.`))
-  ) {
-    return true;
+  // Support local subdomain testing such as app.localhost:3000 or shop.localhost:3000
+  for (const domain of SHOP_DOMAINS) {
+    const prefix = domain.split(".")[0];
+    if (
+      prefix &&
+      (hostname === `${prefix}.localhost` || hostname.startsWith(`${prefix}.`))
+    ) {
+      return true;
+    }
   }
 
   // Support dedicated local shop ports (e.g. localhost:30001 or localhost:3001)
@@ -80,48 +92,40 @@ export function isShopHost(host) {
 }
 
 /**
- * Resolves the target URL for the "Shop Now" button.
- * While NEXT_PUBLIC_USE_SHOP_SUBDOMAIN is false (default), routes cleanly to /shop
- * on both localhost and production. When enabled later, routes to app.gearterssports.com.
+ * Resolves the target URL for shop navigation within the Shop app itself.
  */
 export function getShopHref(currentHost = "", path = "/") {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
-  const normalized = String(currentHost || "").trim().toLowerCase();
-  const [hostname] = normalized.split(":");
-
-  if (
-    !USE_SHOP_SUBDOMAIN ||
-    !normalized ||
-    hostname === "localhost" ||
-    hostname === "127.0.0.1"
-  ) {
+  if (isShopHost(currentHost)) {
+    return cleanPath;
+  }
+  if (!USE_SHOP_SUBDOMAIN) {
     return cleanPath === "/" ? "/shop" : cleanPath;
   }
-
   return `${SHOP_URL}${cleanPath}`;
 }
 
 /**
- * Resolves the target URL back to the B2B OEM Showcase site.
+ * Resolves the target URL back to the Main B2B Website (www.gearterssports.com).
+ * When currently on a separate shop subdomain (app.* or shop.*) or local shop port,
+ * returns the full URL back to the main site; otherwise returns a local path.
  */
 export function getShowcaseHref(currentHost = "", path = "/") {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
   const normalized = String(currentHost || "").trim().toLowerCase();
   const [hostname, port] = normalized.split(":");
 
-  if (
-    !USE_SHOP_SUBDOMAIN ||
-    !normalized ||
-    hostname === "localhost" ||
-    hostname === "127.0.0.1"
-  ) {
-    if (port && LOCAL_SHOP_PORTS.includes(port)) {
-      return `http://${hostname}:3000${cleanPath}`;
+  if (isShopHost(currentHost)) {
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      if (port && LOCAL_SHOP_PORTS.includes(port)) {
+        return `http://${hostname}:3000${cleanPath}`;
+      }
+      return `http://localhost:3000${cleanPath}`;
     }
-    return cleanPath;
+    return `${SHOWCASE_URL}${cleanPath}`;
   }
 
-  return `${SHOWCASE_URL}${cleanPath}`;
+  return cleanPath;
 }
 
 /**

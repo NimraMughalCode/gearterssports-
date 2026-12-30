@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { ArrowRight, ArrowUpRight, Layers, Sparkles } from "lucide-react";
 import { useStoreMode } from "@/context/StoreModeContext";
 import { isProductShopReady } from "@/app/utils/storeConfig";
+import MainSiteLink from "@/components/MainSiteLink";
 
 /**
  * Renders a category or product image with a subtle fallback icon when no src is present.
@@ -192,14 +193,14 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                   Explore Complete Collection
                 </h3>
               </div>
-              <Link
+              <MainSiteLink
                 href="/products"
                 onClick={onClose}
                 className="px-6 py-3 rounded-full bg-[#FCA600] text-black hover:bg-[#E59500] text-xs uppercase tracking-[0.18em] font-bold flex items-center gap-2 transition-all"
               >
                 Browse All Products
                 <ArrowRight size={14} />
-              </Link>
+              </MainSiteLink>
             </div>
           ) : (
             <div className="grid grid-cols-12 divide-x divide-[#C67D00]/15 dark:divide-white/10">
@@ -221,7 +222,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                       const subCount = getCategorySubList(cat).length;
 
                       return (
-                        <Link
+                        <MainSiteLink
                           key={cat.id}
                           href={`/categoryproducts?category=${encodeURIComponent(cat.title)}`}
                           onClick={onClose}
@@ -271,7 +272,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                                 : "text-[#78716C] -translate-x-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0"
                             }`}
                           />
-                        </Link>
+                        </MainSiteLink>
                       );
                     })}
                   </div>
@@ -279,7 +280,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
 
                 {/* Left Column Footer: All Products CTA */}
                 <div className="pt-4 mt-4 border-t border-[#C67D00]/15 dark:border-white/10">
-                  <Link
+                  <MainSiteLink
                     href="/products"
                     onClick={onClose}
                     className="group flex items-center justify-between w-full px-4 py-2.5 rounded-full bg-[#FCA600] text-black hover:bg-[#E59500] transition-all duration-300 shadow-sm"
@@ -291,7 +292,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                       size={14}
                       className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                     />
-                  </Link>
+                  </MainSiteLink>
                 </div>
               </div>
 
@@ -309,7 +310,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                     </div>
 
                     {activeCategory && (
-                      <Link
+                      <MainSiteLink
                         href={`/categoryproducts?category=${encodeURIComponent(
                           activeCategory.title
                         )}`}
@@ -321,7 +322,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                           size={12}
                           className="transition-transform duration-200 group-hover:translate-x-1"
                         />
-                      </Link>
+                      </MainSiteLink>
                     )}
                   </div>
 
@@ -336,7 +337,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                           activeSub?.title.toLowerCase() === sub.title.toLowerCase();
 
                         return (
-                          <Link
+                          <MainSiteLink
                             key={sub.id}
                             href={`/categoryproducts?category=${encodeURIComponent(
                               activeCategory.title
@@ -366,7 +367,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                                   : "text-[#78716C] dark:text-gray-400 group-hover:text-[#FCA600] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                               }`}
                             />
-                          </Link>
+                          </MainSiteLink>
                         );
                       })}
                     </div>
@@ -380,7 +381,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                         private labeling.
                       </p>
                       {activeCategory && (
-                        <Link
+                        <MainSiteLink
                           href={`/categoryproducts?category=${encodeURIComponent(
                             activeCategory.title
                           )}`}
@@ -389,7 +390,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                         >
                           View Line
                           <ArrowRight size={12} />
-                        </Link>
+                        </MainSiteLink>
                       )}
                     </div>
                   )}
@@ -407,13 +408,13 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                       </span>
                     ))}
                   </div>
-                  <Link
+                  <MainSiteLink
                     href="/contact"
                     onClick={onClose}
                     className="text-[10px] uppercase tracking-[0.18em] font-bold text-[#C67D00] dark:text-[#FCA600] hover:underline"
                   >
                     Request OEM Quote &rarr;
-                  </Link>
+                  </MainSiteLink>
                 </div>
               </div>
 
@@ -429,7 +430,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
 
                   {/* Hero Visual Card */}
                   {activeCategory && (
-                    <Link
+                    <MainSiteLink
                       href={
                         activeSub
                           ? `/categoryproducts?category=${encodeURIComponent(
@@ -468,7 +469,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                           <ArrowUpRight size={14} />
                         </span>
                       </div>
-                    </Link>
+                    </MainSiteLink>
                   )}
                 </div>
 
@@ -480,7 +481,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                     </p>
                     <div className="grid grid-cols-1 gap-2">
                       {showcaseProducts.map((prod) => (
-                        <Link
+                        <MainSiteLink
                           key={prod.id}
                           href={`/products/${prod.slug || prod.id}`}
                           onClick={onClose}
@@ -506,7 +507,7 @@ export default function ProductsFlyout({ onClose, onMouseEnter, onMouseLeave }) 
                             size={13}
                             className="shrink-0 mr-1 text-[#78716C] dark:text-gray-400 group-hover:text-[#FCA600] group-hover:translate-x-0.5 transition-all"
                           />
-                        </Link>
+                        </MainSiteLink>
                       ))}
                     </div>
                   </div>
