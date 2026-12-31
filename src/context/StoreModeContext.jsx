@@ -38,6 +38,8 @@ export function StoreModeProvider({ children }) {
     pathname.startsWith("/shop/") ||
     pathname === "/checkout" ||
     pathname.startsWith("/checkout/") ||
+    pathname === "/invoice" ||
+    pathname.startsWith("/invoice/") ||
     pathname === "/account" ||
     pathname.startsWith("/account/") ||
     pathname === "/login";

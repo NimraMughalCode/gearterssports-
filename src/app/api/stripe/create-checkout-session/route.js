@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { resolveOrCreateCustomerServer } from "@/app/utils/customerAccountServer";
 
 function generateOrderNumber() {
   const now = new Date();
@@ -8,101 +9,6 @@ function generateOrderNumber() {
   const d = String(now.getDate()).padStart(2, "0");
   const rand = Math.floor(1000 + Math.random() * 9000);
   return `GS-${y}${m}${d}-${rand}`;
-}
-
-/**
- * Looks up an existing customer by email in public.profiles / auth.users,
- * or creates a verified passwordless customer account automatically on first checkout.
- */
-async function resolveOrCreateCustomer(supabaseAdmin, { email, fullName, phone, shipping }) {
-  const cleanEmail = email.trim().toLowerCase();
-
-  // 1. Fast path: check public.profiles by normalized email
-  const { data: existingProfile } = await supabaseAdmin
-    .from("profiles")
-    .select("id, full_name, phone, default_address")
-    .ilike("email", cleanEmail)
-    .limit(1)
-    .maybeSingle();
-
-  let userId = existingProfile?.id || null;
-
-  // 2. If no profile yet, try creating the user silently in Supabase Auth
-  if (!userId) {
-    const { data: created, error: createErr } =
-      await supabaseAdmin.auth.admin.createUser({
-        email: cleanEmail,
-        email_confirm: true,
-        user_metadata: {
-          full_name: fullName.trim(),
-        },
-      });
-
-    if (created?.user?.id) {
-      userId = created.user.id;
-    } else if (createErr) {
-      // Fallback: user may exist in auth.users without a profile row yet
-      const { data: listData } = await supabaseAdmin.auth.admin.listUsers({
-        page: 1,
-        perPage: 1000,
-      });
-      const matchedUser = (listData?.users || []).find(
-        (u) => (u.email || "").trim().toLowerCase() === cleanEmail
-      );
-      if (matchedUser?.id) {
-        userId = matchedUser.id;
-        // Backfill missing profile row safely
-        await supabaseAdmin
-          .from("profiles")
-          .upsert(
-            {
-              id: userId,
-              email: cleanEmail,
-              full_name: fullName.trim(),
-              phone: phone.trim(),
-              role: "customer",
-            },
-            { onConflict: "id" }
-          );
-      } else {
-        throw new Error(createErr.message || "Could not create customer account.");
-      }
-    }
-  }
-
-  // 3. Save/refresh contact & shipping address only when the user doesn't have one saved yet
-  // (or update missing profile fields safely without leaking prior info back to guest browser)
-  const profilePatch = {};
-  if (!existingProfile?.full_name && fullName.trim()) {
-    profilePatch.full_name = fullName.trim();
-  }
-  if (!existingProfile?.phone && phone.trim()) {
-    profilePatch.phone = phone.trim();
-  }
-  if (
-    !existingProfile?.default_address ||
-    Object.keys(existingProfile.default_address || {}).length === 0
-  ) {
-    profilePatch.default_address = {
-      address: shipping.address.trim(),
-      city: shipping.city.trim(),
-      state: (shipping.state || "").trim(),
-      postalCode: (shipping.postalCode || "").trim(),
-      country: shipping.country.trim(),
-    };
-  }
-
-  if (Object.keys(profilePatch).length > 0) {
-    profilePatch.updated_at = new Date().toISOString();
-    await supabaseAdmin
-      .from("profiles")
-      .update(profilePatch)
-      .eq("id", userId)
-      .then(() => {})
-      .catch(() => {});
-  }
-
-  return userId;
 }
 
 export async function POST(req) {
@@ -246,7 +152,7 @@ export async function POST(req) {
     }
 
     // 2. Find or silently create customer account for this email (zero OTP needed at checkout!)
-    const resolvedUserId = await resolveOrCreateCustomer(supabaseAdmin, {
+    const resolvedUserId = await resolveOrCreateCustomerServer(supabaseAdmin, {
       email: cleanEmail,
       fullName: shipping.fullName,
       phone: shipping.phone,

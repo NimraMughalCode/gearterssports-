@@ -389,6 +389,11 @@ function AccountDashboard() {
                           >
                             Payment: {order.payment_status}
                           </span>
+                          {order.order_type === "custom_invoice" && (
+                            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border bg-purple-50 text-purple-700 border-purple-200">
+                              Custom Invoice
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs text-[#6B5E4C]">
                           Placed on{" "}
@@ -455,6 +460,24 @@ function AccountDashboard() {
                             </div>
                           </div>
                         )}
+
+                        {order.order_type === "custom_invoice" &&
+                          order.payment_status !== "paid" &&
+                          order.invoice_token && (
+                            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <p className="text-xs font-semibold text-amber-900">
+                                This custom invoice is awaiting Stripe payment.
+                              </p>
+                              <Link
+                                href={`/invoice/${encodeURIComponent(
+                                  order.order_number
+                                )}?token=${encodeURIComponent(order.invoice_token)}`}
+                                className="px-4 py-2 rounded-full bg-[#18181B] hover:bg-[#C67D00] text-white keep-white text-xs font-bold uppercase tracking-wider text-center"
+                              >
+                                Review &amp; Pay Invoice
+                              </Link>
+                            </div>
+                          )}
 
                         {/* Line Items */}
                         <div className="space-y-2.5">
